@@ -976,6 +976,8 @@ canvas#pdfCanvas {
     renderMergeFileList();
   }
 
+  let mergeDragIndex = null;
+
   function renderMergeFileList() {
     const listElem = document.getElementById('mergeFileList');
     document.getElementById('mergeFileCount').textContent = mergeFiles.length;
@@ -989,13 +991,38 @@ canvas#pdfCanvas {
     mergeFiles.forEach((file, idx) => {
       const item = document.createElement('div');
       item.className = 'merge-file-item';
+      item.draggable = true;
       item.innerHTML = `
         <div class="merge-item-title">
           <span class="drag-handle-icon">⋮⋮</span>
-          <span><b>${idx + 1}.</b> ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)</span>
+          <span><b>${idx + 1}.</b> ${escapeHtml(file.name)} (${(file.size / 1024 / 1024).toFixed(2)} MB)</span>
         </div>
         <span class="merge-item-del" onclick="removeMergeFile(${idx})">✕</span>
       `;
+
+      item.addEventListener('dragstart', (e) => {
+        mergeDragIndex = idx;
+        item.classList.add('dragging');
+        e.dataTransfer.effectAllowed = 'move';
+      });
+      item.addEventListener('dragend', () => {
+        item.classList.remove('dragging');
+        mergeDragIndex = null;
+      });
+      item.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+      });
+      item.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (mergeDragIndex === null || mergeDragIndex === idx) return;
+        const [moved] = mergeFiles.splice(mergeDragIndex, 1);
+        mergeFiles.splice(idx, 0, moved);
+        mergeDragIndex = null;
+        renderMergeFileList();
+      });
+
       listElem.appendChild(item);
     });
   }
@@ -1015,140 +1042,158 @@ canvas#pdfCanvas {
   }
 
 
-  async function openDownloadOptions() {
+  async function startMergeProcess() {
     if (!requireAllowedUser()) return;
-    if (!pdfJsDoc) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
-
-  try {
-    const { PDFDocument, PDFArray, PDFDict, PDFName, PDFRef, PDFNumber } = PDFLib;
-    const mergedPdf = await PDFDocument.create();
-    const refMap = new Map();     // 원본 페이지 ref(문자열) → 병합 문서의 새 페이지 ref
-    const pairs = [];             // { src, srcPage, newPage }
-    let dropped = 0;
-
-    // 1) 페이지 복사 + 대응표 만들기
-    for (const file of mergeFiles) {
-      const buffer = await file.arrayBuffer();
-      const src = await PDFDocument.load(buffer, { ignoreEncryption: true });
-      const srcPages = src.getPages();
-      const copied = await mergedPdf.copyPages(src, src.getPageIndices());
-      copied.forEach((newPage, i) => {
-        mergedPdf.addPage(newPage);
-        refMap.set(String(srcPages[i].ref), newPage.ref);
-        pairs.push({ src, srcPage: srcPages[i], newPage });
-      });
+    if (mergeFiles.length < 2) {
+      alert('병합하려면 PDF 파일을 2개 이상 추가해 주세요.');
+      return;
     }
 
-    // 원본 객체를 병합 문서로 복사 (페이지 참조 P, 목적지 Dest/D, 부모 Parent 는 제외)
-    const SKIP = new Set(['P', 'Dest', 'D', 'Parent']);
-    const deepCopy = (src, obj) => {
-      if (obj instanceof PDFRef) {
-        const resolved = src.context.lookup(obj);
-        if (resolved instanceof PDFDict || resolved instanceof PDFArray) {
-          return mergedPdf.context.register(deepCopy(src, resolved));
-        }
-        return resolved;
-      }
-      if (obj instanceof PDFDict) {
-        const out = mergedPdf.context.obj({});
-        obj.entries().forEach(([k, v]) => {
-          if (SKIP.has(String(k).replace(/^\//, ''))) return;
-          out.set(k, deepCopy(src, v));
+    openProgress('PDF 병합 중...');
+    try {
+      const { PDFDocument, PDFArray, PDFDict, PDFName, PDFRef, PDFNumber } = PDFLib;
+      const mergedPdf = await PDFDocument.create();
+      const refMap = new Map();     // 원본 페이지 ref(문자열) → 병합 문서의 새 페이지 ref
+      const pairs = [];             // { src, srcPage, newPage }
+      let dropped = 0;
+
+      // 1) 페이지 복사 + 대응표 만들기
+      for (let f = 0; f < mergeFiles.length; f++) {
+        await setProgress((f / mergeFiles.length) * 60,
+                          `파일 읽는 중 ${f + 1} / ${mergeFiles.length}`);
+
+        const buffer = await mergeFiles[f].arrayBuffer();
+        const src = await PDFDocument.load(buffer, { ignoreEncryption: true });
+        const srcPages = src.getPages();
+        const copied = await mergedPdf.copyPages(src, src.getPageIndices());
+        copied.forEach((newPage, i) => {
+          mergedPdf.addPage(newPage);
+          refMap.set(String(srcPages[i].ref), newPage.ref);
+          pairs.push({ src, srcPage: srcPages[i], newPage });
         });
-        return out;
       }
-      if (obj instanceof PDFArray) {
-        return mergedPdf.context.obj(obj.asArray().map(v => deepCopy(src, v)));
-      }
-      return obj;
-    };
 
-    // 목적지 배열(원본 페이지 참조)을 병합 문서의 새 페이지 참조로 바꾼다
-    const remapDest = (src, destVal) => {
-      const arr = destVal instanceof PDFRef ? src.context.lookup(destVal) : destVal;
-      if (!(arr instanceof PDFArray)) return null;
-      const target = refMap.get(String(arr.get(0)));
-      if (!target) return null;
-      const rest = arr.asArray().slice(1).map(v => deepCopy(src, v));
-      return mergedPdf.context.obj([target, ...rest]);
-    };
-
-    // 2) 각 페이지의 주석을 다시 만든다
-    pairs.forEach(({ src, srcPage, newPage }) => {
-      newPage.node.delete(PDFName.of('Annots'));   // copyPages 가 가져온 주석은 버리고 다시 만든다
-
-      const annotsVal = srcPage.node.get(PDFName.of('Annots'));
-      const annots = annotsVal ? src.context.lookup(annotsVal) : undefined;
-      if (!(annots instanceof PDFArray)) return;
-
-      const refs = [];
-      for (let i = 0; i < annots.size(); i++) {
-        const dict = src.context.lookup(annots.get(i));
-        if (!(dict instanceof PDFDict)) continue;
-
-        const isLink = String(dict.get(PDFName.of('Subtype'))) === '/Link';
-        if (!isLink) {
-          refs.push(mergedPdf.context.register(deepCopy(src, dict)));   // 일반 주석은 그대로 복사
-          continue;
-        }
-
-        const copiedAnnot = deepCopy(src, dict);
-        const actionVal = dict.get(PDFName.of('A'));
-        const action = actionVal ? src.context.lookup(actionVal) : undefined;
-
-        // (a) 웹 링크(URI): 그대로 복사
-        if (action instanceof PDFDict && String(action.get(PDFName.of('S'))) === '/URI') {
-          refs.push(mergedPdf.context.register(copiedAnnot));
-          continue;
-        }
-
-        // (b) 페이지 이동 링크: 목적지를 새 페이지로 다시 연결
-        let newDest = null;
-        if (action instanceof PDFDict && String(action.get(PDFName.of('S'))) === '/GoTo') {
-          newDest = remapDest(src, action.get(PDFName.of('D')));
-          if (newDest) {
-            const copiedAction = copiedAnnot.lookup(PDFName.of('A'), PDFDict);
-            copiedAction.set(PDFName.of('D'), newDest);
+      // 원본 객체를 병합 문서로 복사 (페이지 참조 P, 목적지 Dest/D, 부모 Parent 는 제외)
+      const SKIP = new Set(['P', 'Dest', 'D', 'Parent']);
+      const deepCopy = (src, obj) => {
+        if (obj instanceof PDFRef) {
+          const resolved = src.context.lookup(obj);
+          if (resolved instanceof PDFDict || resolved instanceof PDFArray) {
+            return mergedPdf.context.register(deepCopy(src, resolved));
           }
-        } else if (dict.get(PDFName.of('Dest'))) {
-          newDest = remapDest(src, dict.get(PDFName.of('Dest')));
-          if (newDest) copiedAnnot.set(PDFName.of('Dest'), newDest);
-        } else {
-          // 외부 파일, 다음 페이지 등 기타 링크: 원본 그대로 복사
+          return resolved;
+        }
+        if (obj instanceof PDFDict) {
+          const out = mergedPdf.context.obj({});
+          obj.entries().forEach(([k, v]) => {
+            if (SKIP.has(String(k).replace(/^\//, ''))) return;
+            out.set(k, deepCopy(src, v));
+          });
+          return out;
+        }
+        if (obj instanceof PDFArray) {
+          return mergedPdf.context.obj(obj.asArray().map(v => deepCopy(src, v)));
+        }
+        return obj;
+      };
+
+      // 목적지 배열(원본 페이지 참조)을 병합 문서의 새 페이지 참조로 바꾼다
+      const remapDest = (src, destVal) => {
+        const arr = destVal instanceof PDFRef ? src.context.lookup(destVal) : destVal;
+        if (!(arr instanceof PDFArray)) return null;
+        const target = refMap.get(String(arr.get(0)));
+        if (!target) return null;
+        const rest = arr.asArray().slice(1).map(v => deepCopy(src, v));
+        return mergedPdf.context.obj([target, ...rest]);
+      };
+
+      // 2) 각 페이지의 주석을 다시 만든다
+      await setProgress(65, '링크 및 주석 정리 중...');
+      pairs.forEach(({ src, srcPage, newPage }) => {
+        newPage.node.delete(PDFName.of('Annots'));
+
+        const annotsVal = srcPage.node.get(PDFName.of('Annots'));
+        const annots = annotsVal ? src.context.lookup(annotsVal) : undefined;
+        if (!(annots instanceof PDFArray)) return;
+
+        const refs = [];
+        for (let i = 0; i < annots.size(); i++) {
+          const dict = src.context.lookup(annots.get(i));
+          if (!(dict instanceof PDFDict)) continue;
+
+          const isLink = String(dict.get(PDFName.of('Subtype'))) === '/Link';
+          if (!isLink) {
+            refs.push(mergedPdf.context.register(deepCopy(src, dict)));
+            continue;
+          }
+
+          const copiedAnnot = deepCopy(src, dict);
+          const actionVal = dict.get(PDFName.of('A'));
+          const action = actionVal ? src.context.lookup(actionVal) : undefined;
+
+          // (a) 웹 링크(URI): 그대로 복사
+          if (action instanceof PDFDict && String(action.get(PDFName.of('S'))) === '/URI') {
+            refs.push(mergedPdf.context.register(copiedAnnot));
+            continue;
+          }
+
+          // (b) 페이지 이동 링크: 목적지를 새 페이지로 다시 연결
+          let newDest = null;
+          if (action instanceof PDFDict && String(action.get(PDFName.of('S'))) === '/GoTo') {
+            newDest = remapDest(src, action.get(PDFName.of('D')));
+            if (newDest) {
+              const copiedAction = copiedAnnot.lookup(PDFName.of('A'), PDFDict);
+              copiedAction.set(PDFName.of('D'), newDest);
+            }
+          } else if (dict.get(PDFName.of('Dest'))) {
+            newDest = remapDest(src, dict.get(PDFName.of('Dest')));
+            if (newDest) copiedAnnot.set(PDFName.of('Dest'), newDest);
+          } else {
+            // 외부 파일, 다음 페이지 등 기타 링크: 원본 그대로 복사
+            refs.push(mergedPdf.context.register(copiedAnnot));
+            continue;
+          }
+
+          if (!newDest) { dropped++; continue; }   // 대상 페이지가 병합 결과에 없으면 제외
           refs.push(mergedPdf.context.register(copiedAnnot));
-          continue;
         }
 
-        if (!newDest) { dropped++; continue; }   // 대상 페이지가 병합 결과에 없으면 제외
-        refs.push(mergedPdf.context.register(copiedAnnot));
-      }
+        if (refs.length > 0) {
+          newPage.node.set(PDFName.of('Annots'), mergedPdf.context.obj(refs));
+        }
+      });
 
-      if (refs.length > 0) {
-        newPage.node.set(PDFName.of('Annots'), mergedPdf.context.obj(refs));
-      }
-    });
+      // 3) 저장 및 다운로드
+      await setProgress(90, '파일 저장 중...');
+      const pdfBytes = await mergedPdf.save();
+      const sizeMB = (pdfBytes.length / 1024 / 1024).toFixed(1);
+      console.log('병합 PDF 크기(MB):', sizeMB, '제외된 링크:', dropped);
 
-    const pdfBytes = await mergedPdf.save();
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    console.log('생성된 PDF 크기(MB):', (blob.size / 1024 / 1024).toFixed(1), '제외된 링크:', dropped);
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `edited_pdf_${Date.now()}.pdf`;
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 4000);
+      closeProgress();
 
-    logUserAction('PDF 병합', `${mergeFiles.length}개 PDF 파일 병합 완료`);
-    showToast(`${mergeFiles.length}개의 PDF 파일 병합이 완료되었습니다.` +
-      (dropped > 0 ? ` (대상이 없는 링크 ${dropped}개 제외)` : ''));
-  } catch (err) {
-    console.error(err);
-    alert('PDF 병합 중 오류가 발생했습니다.');
+      const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `merged_pdf_${Date.now()}.pdf`;
+      a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        if (a.parentNode) document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 10000);
+
+      logUserAction('PDF 병합', `${mergeFiles.length}개 파일 병합 / ${sizeMB}MB`);
+      flushPendingLogs();
+      showToast(`${mergeFiles.length}개의 PDF 파일 병합이 완료되었습니다.` +
+        (dropped > 0 ? ` (대상이 없는 링크 ${dropped}개 제외)` : ''));
+    } catch (err) {
+      closeProgress();
+      console.error('병합 실패:', err);
+      alert('PDF 병합 중 오류가 발생했습니다.\n\n' + (err && err.message ? err.message : err));
+    }
+  }
   }
 }
   /* --- 워터마크 분석 (텍스트 + 반복 이미지) --- */

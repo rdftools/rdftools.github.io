@@ -2226,18 +2226,43 @@ function pushLink(pageNum, box) {
     password: 'tabPass'
   };
 
+  const SECTION_IDS = {
+    watermark: 'sectionWatermark',
+    merge: 'sectionMerge',
+    skew: 'sectionSkew',
+    pageDelete: 'sectionPageDelete',
+    masking: 'sectionMasking',
+    textEdit: 'sectionTextEdit',
+    imageEdit: 'sectionImageEdit',
+    linkEdit: 'sectionLinkEdit',
+    password: 'sectionPassword'
+  };
+
   function switchMainTab(tab) {
     currentMainTab = tab;
-    const tabs = ['watermark', 'merge', 'skew', 'pageDelete', 'masking', 'textEdit', 'imageEdit', 'linkEdit', 'password'];
-    tabs.forEach(t => {
+
+    Object.keys(TAB_BTN_IDS).forEach(t => {
       const btn = document.getElementById(TAB_BTN_IDS[t]);
-      const sec = document.getElementById('section' + t.charAt(0).toUpperCase() + t.slice(1));
+      const sec = document.getElementById(SECTION_IDS[t]);
       if (btn) btn.classList.toggle('active', t === tab);
       if (sec) sec.style.display = (t === tab) ? 'flex' : 'none';
     });
-    if (activePages.length > 0) syncOverlayBoxes(getCurrentPageNum());
+
+    if (activePages.length > 0) {
+      try {
+        syncOverlayBoxes(getCurrentPageNum());
+      } catch (err) {
+        console.error('오버레이 갱신 오류:', err);
+      }
+    }
   }
 
+  function bindTabButtons() {
+    Object.keys(TAB_BTN_IDS).forEach(t => {
+      const btn = document.getElementById(TAB_BTN_IDS[t]);
+      if (btn) btn.addEventListener('click', () => switchMainTab(t));
+    });
+  }
 
 
   /* --- 썸네일 드래그 앤 드롭 순서 이동 --- */
@@ -2695,7 +2720,10 @@ function showToast(msg) {
 }
 
 
-  window.addEventListener('DOMContentLoaded', () => { initAuthState(); });
+  window.addEventListener('DOMContentLoaded', () => {
+    initAuthState();
+    bindTabButtons();
+  });
 </script>
 </body>
 </html>

@@ -931,27 +931,40 @@ canvas#pdfCanvas {
 
     document.getElementById('fileNameDisplay').textContent = file.name;
     document.getElementById('emptyPreviewText').textContent = 'PDF 문서를 분석하고 있습니다...';
+    document.getElementById('candidateGrid').innerHTML =
+      '<div style="text-align:center; color:#9ca3af; padding:30px;">PDF 분석 중입니다...</div>';
 
-    rawBuffer = await file.arrayBuffer();
-    pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(rawBuffer.slice(0)) }).promise;
-    totalPages = pdfJsDoc.numPages;
-    pendingLogs = [];   // 다운로드 없이 끝난 이전 작업은 기록하지 않음
-    logUserAction('PDF 열기', `${file.name} (${totalPages}p)`);
+    try {
+      rawBuffer = await file.arrayBuffer();
+      pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(rawBuffer.slice(0)) }).promise;
+      totalPages = pdfJsDoc.numPages;
+      pendingLogs = [];   // 다운로드 없이 끝난 이전 작업은 기록하지 않음
+      logUserAction('PDF 열기', `${file.name} (${totalPages}p)`);
 
+      activePages = Array.from({ length: totalPages }, (_, i) => i + 1);
+      currentActiveIndex = 0;
+      pageRotations.clear();
+      manualMasks.clear();
+      textBoxes.clear();
+      imageBoxes.clear();
+      linkBoxes.clear();
 
-    activePages = Array.from({ length: totalPages }, (_, i) => i + 1);
-    currentActiveIndex = 0;
-    pageRotations.clear();
-    manualMasks.clear();
-    textBoxes.clear();
-    imageBoxes.clear();
-    linkBoxes.clear();
+      // 링크 읽기가 실패해도 워터마크 분석은 계속 진행
+      try {
+        await loadExistingLinks();
+      } catch (err) {
+        console.warn('기존 링크 읽기 실패 (무시하고 계속 진행):', err);
+      }
 
-    await loadExistingLinks();
-    await analyzeWatermarks();
-    renderPageThumbnails();
-    renderCurrentPage();
-    showToast('PDF 문서 로드가 완료되었습니다.');
+      await analyzeWatermarks();
+      await renderPageThumbnails();
+      await renderCurrentPage();
+      showToast('PDF 문서 로드가 완료되었습니다.');
+    } catch (err) {
+      console.error('PDF 로드 실패:', err);
+      document.getElementById('emptyPreviewText').textContent = 'PDF 로드에 실패했습니다.';
+      alert('PDF를 불러오는 중 오류가 발생했습니다.\n\n' + (err && err.message ? err.message : err));
+    }
   }
 
   const dropzone = document.getElementById('mainFileDropzone');
@@ -1337,37 +1350,41 @@ canvas#pdfCanvas {
     imageCandidates = [];
 
     const textMap = new Map();
-    const allImgInstances = [];        // ★ Map 대신 평면 배열로 모은다
+    const allImgInstances = [];        // 평면 배열로 모은 뒤 크기로 묶는다
+    let failedPages = 0;
 
     for (let p = 1; p <= totalPages; p++) {
       showToast(`워터마크 분석 중... (${p}/${totalPages})`);
 
+      try {
+        const page = await pdfJsDoc.getPage(p);
+        const vp = page.getViewport({ scale: 1 });
+        const pageArea = vp.width * vp.height;
 
-      const page = await pdfJsDoc.getPage(p);
-      const vp = page.getViewport({ scale: 1 });
-      const pageArea = vp.width * vp.height;
+        // --- 텍스트 (줄 단위) ---
+        const tc = await page.getTextContent();
+        mergeTextItemsIntoLines(tc.items, vp.height).forEach(L => {
+          if (!textMap.has(L.text)) {
+            textMap.set(L.text, { text: L.text, pages: new Set(), bboxes: [] });
+          }
+          const e = textMap.get(L.text);
+          e.pages.add(p);
+          e.bboxes.push({ page: p, x: L.x, y: L.y, w: L.w, h: L.h });
+        });
 
-      // --- 텍스트 (줄 단위) --- 기존과 동일
-      const tc = await page.getTextContent();
-      mergeTextItemsIntoLines(tc.items, vp.height).forEach(L => {
-        if (!textMap.has(L.text)) {
-          textMap.set(L.text, { text: L.text, pages: new Set(), bboxes: [] });
-        }
-        const e = textMap.get(L.text);
-        e.pages.add(p);
-        e.bboxes.push({ page: p, x: L.x, y: L.y, w: L.w, h: L.h });
-      });
-
-      // --- 이미지: 전부 모아두고 나중에 크기로 클러스터링 ---
-      const imgs = await collectPageImages(page, vp);
-
-      imgs.forEach(im => {
-        if (im.w * im.h > pageArea * 0.9) return;   // 전면 배경/스캔본 제외
-        allImgInstances.push({ page: p, x: im.x, y: im.y, w: im.w, h: im.h });
-      });
+        // --- 이미지: 전부 모아두고 나중에 크기로 클러스터링 ---
+        const imgs = await collectPageImages(page, vp);
+        imgs.forEach(im => {
+          if (im.w * im.h > pageArea * 0.9) return;   // 전면 배경/스캔본 제외
+          allImgInstances.push({ page: p, x: im.x, y: im.y, w: im.w, h: im.h });
+        });
+      } catch (err) {
+        failedPages++;
+        console.warn(`${p}페이지 워터마크 분석 실패 (건너뜀):`, err);
+      }
     }
 
-    const MIN_PAGES = Math.max(2, Math.round(totalPages * 0.1));  // ★ 30% → 10%
+    const MIN_PAGES = Math.max(2, Math.round(totalPages * 0.1));
 
     textMap.forEach(e => {
       if (e.pages.size >= MIN_PAGES) {
@@ -1397,9 +1414,10 @@ canvas#pdfCanvas {
     document.getElementById('textCandBadge').textContent = `(${textCandidates.length})`;
     document.getElementById('imgCandBadge').textContent = `(${imageCandidates.length})`;
     renderCandidates();
-    showToast(`분석 완료 — 텍스트 ${textCandidates.length}건 / 반복 이미지 ${imageCandidates.length}건`);
-  }
 
+    const failMsg = failedPages > 0 ? ` (분석 실패 ${failedPages}페이지)` : '';
+    showToast(`분석 완료 — 텍스트 ${textCandidates.length}건 / 반복 이미지 ${imageCandidates.length}건${failMsg}`);
+  }
 
   function escapeHtml(s) {
 

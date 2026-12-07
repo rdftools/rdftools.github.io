@@ -815,7 +815,7 @@ canvas#pdfCanvas {
     const typeVal = document.getElementById('adminLogTypeFilter').value;
 
     const filtered = fetchedRawLogs.filter(log => {
-      if (dateVal && log.date !== dateVal) return false;
+      if (dateVal && toDisplayDate(log.date) !== dateVal) return false;
       if (userVal && log.user !== userVal) return false;
       if (typeVal && log.type !== typeVal) return false;
       return true;
@@ -834,7 +834,26 @@ canvas#pdfCanvas {
     // 시트 값을 그대로 사용 (시간대 변환 없음)
     return String(raw || '');
   }
+  // 어떤 형식의 날짜가 와도 한국 날짜(2026-12-07)로 바꿔 준다
+  function toDisplayDate(v) {
+    if (!v) return '';
+    const s = String(v).trim();
 
+    // 이미 "2026-12-07" 형식이면 그대로 사용
+    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) return s;
+
+    const d = new Date(s);
+    if (isNaN(d)) return s;
+
+    // 한국 시간 기준으로 년-월-일만 만든다
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Seoul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).format(d);   // 결과 예: 2026-12-07
+  }
   function renderAdminLogTable(logs) {
     const tbody = document.getElementById('adminLogTableBody');
     if (!logs || logs.length === 0) {
@@ -846,8 +865,8 @@ canvas#pdfCanvas {
     const groupMap = {};
 
     logs.slice().reverse().forEach(log => {
-      // 시트에 적힌 날짜를 그대로 사용 (앞 10글자 잘라내기, 시간대 계산 없음)
-      const formattedDate = String(log.date || '');
+      // 어떤 형식이든 한국 날짜(년-월-일)로 정리해서 사용
+      const formattedDate = toDisplayDate(log.date);
 
       let displayUser = log.user || '';
       if (displayUser.includes('@')) displayUser = displayUser.split('@')[0];
@@ -891,7 +910,7 @@ canvas#pdfCanvas {
     let csv = '\uFEFF일시,일자,사용자 계정,작업 유형,상세 작업 내용\n';
     fetchedRawLogs.forEach(l => {
       // 시트에서 받은 값을 그대로 사용 (날짜 계산 없음)
-      csv += `"${String(l.timestamp || '')}","${String(l.date || '')}","${String(l.user || '')}","${String(l.type || '')}","${String(l.detail || '')}"\n`;
+      csv += `"${String(l.timestamp || '')}","${toDisplayDate(l.date)}","${String(l.user || '')}","${String(l.type || '')}","${String(l.detail || '')}"\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);

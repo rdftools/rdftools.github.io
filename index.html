@@ -230,7 +230,8 @@ canvas#pdfCanvas {
     
     .text-box-element {
       position: absolute; border: 2px dashed var(--primary); background: #ffffff; box-sizing: border-box;
-      cursor: move; display: flex; align-items: center; justify-content: flex-start; padding: 4px 8px; overflow: hidden; white-space: nowrap; z-index: 25; font-family: sans-serif; pointer-events: auto; user-select: none;
+      cursor: move; display: block; padding: 4px 8px; overflow: hidden; white-space: nowrap; z-index: 25; font-family: sans-serif; pointer-events: auto; user-select: none;
+      line-height: 1;
     }
     .text-box-element.selected { border: 2px solid var(--primary); box-shadow: 0 0 8px rgba(0, 112, 66, 0.4); }
 
@@ -1816,9 +1817,11 @@ function pushLink(pageNum, box) {
     texts.forEach(t => {
       const box = document.createElement('div');
       box.className = 'text-box-element' + (activeSelectedElement === t ? ' selected' : '');
-      box.style.left = `${t.x * Z}px`; box.style.top = `${t.y * Z}px`;          // ★
-      box.style.fontSize = `${parseFloat(t.fontSize) * Z}px`;                   // ★ 글자도 함께 확대
-      box.style.padding = `${4 * Z}px ${8 * Z}px`;                              // ★ padding 도 비례 (출력 보정식과 일치)
+      box.style.left = `${t.x * Z}px`; box.style.top = `${t.y * Z}px`;
+      box.style.fontSize = `${parseFloat(t.fontSize) * Z}px`;
+      box.style.lineHeight = '1';                                               // 줄 높이를 글자 크기와 같게 고정
+      box.style.height = 'auto';
+      box.style.padding = `${4 * Z}px ${8 * Z}px`;
       box.style.color = t.color;
       box.style.backgroundColor = t.bgTransparent ? 'transparent' : t.bgColor;
       box.textContent = t.text || '텍스트';
@@ -2609,9 +2612,12 @@ const helveticaFont = await pdfDoc.embedFont(fontBytes);
 
       texts.forEach(t => {
         const fs = parseFloat(t.fontSize || 16);
+        const padX = 8;                              // 미리보기 padding-left (pt 기준)
+        const padY = 4;                              // 미리보기 padding-top (pt 기준)
+        // line-height:1 이므로 상단에서 첫 글자 기준선까지 거리 ≈ padY + fs * 0.8
         copiedPage.drawText(toWinAnsiSafe(t.text || ''), {
-          x: t.x + 8,                               // 미리보기 padding 보정
-          y: pageHeight - t.y - 4 - fs * 0.8,       // 미리보기 baseline 보정
+          x: t.x + padX,
+          y: pageHeight - (t.y + padY + fs * 0.8),
           size: fs,
           font: helveticaFont,
           color: hexToRgb(t.color || '#000000')

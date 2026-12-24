@@ -288,6 +288,32 @@
   </div>
 </div>
 
+<!-- 다운로드 해상도 선택 모달 -->
+<div class="modal-overlay" id="dlOptionModal">
+  <div class="modal-box" style="max-width:460px; text-align:left; align-items:stretch;">
+    <div class="modal-title">다운로드 해상도 선택</div>
+    <div class="modal-desc">해상도가 높을수록 선명하지만 용량이 커집니다.</div>
+    <div style="display:flex; flex-direction:column; gap:8px;">
+      <label style="display:flex; gap:10px; border:1px solid var(--border); border-radius:8px; padding:10px 12px; cursor:pointer;">
+        <input type="radio" name="dlPreset" value="300"> <span style="font-weight:600;">300 dpi (최고 화질, 인쇄용)</span>
+      </label>
+      <label style="display:flex; gap:10px; border:1px solid var(--border); border-radius:8px; padding:10px 12px; cursor:pointer;">
+        <input type="radio" name="dlPreset" value="200" checked> <span style="font-weight:600;">200 dpi (권장)</span>
+      </label>
+      <label style="display:flex; gap:10px; border:1px solid var(--border); border-radius:8px; padding:10px 12px; cursor:pointer;">
+        <input type="radio" name="dlPreset" value="150"> <span style="font-weight:600;">150 dpi (화면 열람용)</span>
+      </label>
+      <label style="display:flex; gap:10px; border:1px solid var(--border); border-radius:8px; padding:10px 12px; cursor:pointer;">
+        <input type="radio" name="dlPreset" value="100"> <span style="font-weight:600;">100 dpi (최소 용량)</span>
+      </label>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button class="file-btn" style="flex:1;" onclick="closeDownloadOptions()">취소</button>
+      <button class="modal-btn" style="flex:2;" onclick="startDownloadWithOption()">이 해상도로 저장</button>
+    </div>
+  </div>
+</div>
+
 <!-- 다운로드 진행률 모달 -->
 <div class="modal-overlay" id="progressModal">
   <div class="modal-box" style="max-width:420px;">
@@ -2324,54 +2350,34 @@
     document.getElementById('progressModal').style.display = 'none';
   }
 
-  /* --- PDF 최종 저장 (원본 페이지 벡터 유지) --- */
-  // [수정] 바로 저장하지 않고 확인 창을 먼저 띄운다
+  /* --- PDF 최종 저장 --- */
   function processAndDownload() {
     if (!requireAllowedUser()) return;
     if (!rawBuffer) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
     if (activePages.length === 0) { alert('저장할 페이지가 없습니다. 페이지를 1개 이상 남겨 주세요.'); return; }
-
-    const rotated = [...pageRotations.values()].filter(v => v % 360 !== 0).length;
-    const maskCount = [...manualMasks.values()].reduce((s, arr) => s + arr.length, 0);
-    const textCount = [...textBoxes.values()].reduce((s, arr) => s + arr.length, 0);
-    const imageCount = [...imageBoxes.values()].reduce((s, arr) => s + arr.length, 0);
-    const linkCount = [...linkBoxes.values()].reduce((s, arr) => s + arr.length, 0);
-
-    document.getElementById('confirmSaveDesc').innerHTML = `
-      <div style="line-height:1.8; font-size:0.88rem; color:#111;">
-        • 저장 페이지: <b>${activePages.length}p</b> (원본 순서 ${activePages.join(', ')})<br>
-        • 회전된 페이지: <b>${rotated}개</b><br>
-        • 마스킹: <b>${maskCount}개</b> / 텍스트: <b>${textCount}개</b><br>
-        • 이미지: <b>${imageCount}개</b> / 링크: <b>${linkCount}개</b><br>
-        <span style="color:#6b7280;">원본 페이지를 그대로 복사하므로 화질 저하 없이 저장됩니다.</span>
-      </div>`;
-    document.getElementById('confirmSaveModal').style.display = 'flex';
+    document.getElementById('dlOptionModal').style.display = 'flex';
   }
 
-  function closeConfirmSave() {
-    document.getElementById('confirmSaveModal').style.display = 'none';
+  function closeDownloadOptions() {
+    document.getElementById('dlOptionModal').style.display = 'none';
   }
 
-  async function confirmSaveAndRun() {
-    closeConfirmSave();
+  function startDownloadWithOption() {
+    const sel = document.querySelector('input[name="dlPreset"]:checked');
+    const dpi = sel ? Number(sel.value) : 200;
+    closeDownloadOptions();
     openProgress('PDF 생성 중...');
-    try {
-      await processAndDownloadInner();
-      await setProgress(100, '완료');
-      setTimeout(closeProgress, 600);
-    } catch (err) {
+    processAndDownloadInner(dpi).catch(err => {
       closeProgress();
       console.error('다운로드 실패:', err);
       alert('다운로드 실패\n\n' + (err && err.stack ? err.stack : err));
-    }
+    });
   }
 
-  async function processAndDownloadInner() {
+  async function processAndDownloadInner(dpi) {
     const { PDFDocument, rgb, degrees } = PDFLib;
 
-    // 1) 원본 PDF를 그대로 읽는다 (화면에 다시 그리지 않으므로 로고 색이 보존됨)
-    const srcDoc = await PDFDocument.load(rawBuffer.slice(0), { ignoreEncryption: true });
-    const srcPages = srcDoc.getPages();
+    // 1) 선택한 dpi로 각 페이지를 그려 PNG(무손실)로 삽입
     const outDoc = await PDFDocument.create();
 
     outDoc.registerFontkit(fontkit);
@@ -2380,38 +2386,38 @@
     ).then(r => r.arrayBuffer());
     const koreanFont = await outDoc.embedFont(fontBytes);
 
-    // 2) 선택된 페이지만 순서대로, 회전을 반영해서 원본 그대로 배치
+    outDoc.registerFontkit(fontkit);
+    const fontBytes = await fetch(
+      'https://cdn.jsdelivr.net/npm/@kfonts/nanum-gothic@0.2.0/src/NanumGothic.ttf'
+    ).then(r => r.arrayBuffer());
+    const koreanFont = await outDoc.embedFont(fontBytes);
+
+    const scale = dpi / 72;
     const createdPages = [];
     for (let i = 0; i < activePages.length; i++) {
       const origNum = activePages[i];
-      await setProgress((i / activePages.length) * 70, `페이지 구성 ${i + 1} / ${activePages.length}`);
+      await setProgress((i / activePages.length) * 70, `페이지 렌더링 ${i + 1} / ${activePages.length}`);
 
-      const embedded = await outDoc.embedPage(srcPages[origNum - 1]);
-      const W = embedded.width;
-      const H = embedded.height;
+      const page = await pdfJsDoc.getPage(origNum);
+      const rotation = pageRotations.get(origNum) || 0;
+      const base = page.getViewport({ scale: 1, rotation });
+      const vp = page.getViewport({ scale, rotation });
 
-      const rot = ((pageRotations.get(origNum) || 0) % 360 + 360) % 360;
-      const swap = rot === 90 || rot === 270;
-      const pw = swap ? H : W;
-      const ph = swap ? W : H;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(vp.width);
+      canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
-      const placement = {
-        0:   { x: 0, y: 0, angle: 0 },
-        90:  { x: 0, y: W, angle: 270 },
-        180: { x: W, y: H, angle: 180 },
-        270: { x: H, y: 0, angle: 90 }
-      }[rot];
+      const img = await outDoc.embedPng(canvas.toDataURL('image/png'));
+      const pageObj = outDoc.addPage([base.width, base.height]);
+      pageObj.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
 
-      const page = outDoc.addPage([pw, ph]);
-      page.drawPage(embedded, {
-        x: placement.x,
-        y: placement.y,
-        width: W,
-        height: H,
-        rotate: degrees(placement.angle)
-      });
-
-      createdPages.push({ origNum, pageObj: page, height: ph });
+      canvas.width = 0;
+      canvas.height = 0;
+      createdPages.push({ origNum, pageObj, height: base.height });
     }
 
     // 3) 마스킹 · 텍스트 · 이미지를 원본 위에 올린다
@@ -2525,7 +2531,7 @@
       URL.revokeObjectURL(url);
     }, 10000);
 
-    logUserAction('PDF 다운로드', `${keep.length}p / ${sizeMB}MB (원본 벡터 유지)`);
+    logUserAction('PDF 다운로드', `${keep.length}p / ${sizeMB}MB / ${dpi}dpi 저장`);
     flushPendingLogs();
     showToast(`저장 완료 (${sizeMB}MB)`);
   }
@@ -2563,16 +2569,6 @@
     bindTabButtons();
   });
 </script>
-  <!-- [추가] 저장 전 확인 모달 -->
-<div class="modal-overlay" id="confirmSaveModal">
-  <div class="modal-box" style="max-width:460px; text-align:left; align-items:stretch;">
-    <div class="modal-title">PDF 저장 확인</div>
-    <div class="modal-desc" id="confirmSaveDesc">저장 정보를 계산하는 중...</div>
-    <div style="display:flex; gap:8px; margin-top:8px;">
-      <button class="file-btn" style="flex:1;" onclick="closeConfirmSave()">취소</button>
-      <button class="modal-btn" style="flex:2;" onclick="confirmSaveAndRun()">이대로 저장</button>
-    </div>
-  </div>
-</div>
+
 </body>
 </html>

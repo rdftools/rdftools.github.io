@@ -1908,19 +1908,31 @@
 
       document.onmousemove = (e2) => {
         e2.preventDefault();
-        let newW = startW + (e2.clientX - startX);
-        let newH = startH + (e2.clientY - startY);
+        // 마우스 이동량(화면 px)을 현재 확대율로 나눠 PDF pt 기준으로 계산
+        const dx = (e2.clientX - startX) / Z;
+        const dy = (e2.clientY - startY) / Z;
+        let newW = startW / Z + dx;
+        let newH = startH / Z + dy;
 
-        if (lockRatio && !e2.shiftKey) newH = newW / dataObj.ratio;
+        if (lockRatio && !e2.shiftKey) {
+          // 가로 변화량 기준으로 세로를 비율에 맞춤 (원본 비율 유지)
+          newH = newW / dataObj.ratio;
+        }
 
-        if (newW < 20 || newH < 20) return;
-        elm.style.width = newW + 'px';
-        elm.style.height = newH + 'px';
-        dataObj.w = newW / Z;
-        dataObj.h = newH / Z;
+        if (newW < 20 / Z || newH < 20 / Z) return;
+
+        // 화면 표시도 pt × Z 로 맞춘다
+        dataObj.w = newW;
+        dataObj.h = newH;
+        elm.style.width = (newW * Z) + 'px';
+        elm.style.height = (newH * Z) + 'px';
       };
 
-      document.onmouseup = () => { document.onmousemove = null; document.onmouseup = null; };
+      document.onmouseup = () => {
+        document.onmousemove = null;
+        document.onmouseup = null;
+        syncOverlayBoxes(pageNum);   // 놓는 순간 화면을 저장 값 기준으로 다시 그림
+      };
     };
   }
 
@@ -2094,7 +2106,7 @@
       imageBoxes.get(pageNum).push({
         id: 'img_' + Date.now(),
         x: 60, y: 60,
-        w: Math.round(w), h: Math.round(h),
+        w: w, h: h,          // [수정] 반올림 제거: 미세한 크기 오차 방지
         ratio, src
       });
 
@@ -2416,11 +2428,15 @@
           ? await outDoc.embedJpg(imgData.src)
           : await outDoc.embedPng(imgData.src);
 
+        // 저장 직전 원본 비율을 한 번 더 맞춘다 (드래그 오차 방지)
+        const drawW = imgData.w;
+        const drawH = imgData.ratio ? drawW / imgData.ratio : imgData.h;
+
         copiedPage.drawImage(embeddedImg, {
           x: imgData.x,
-          y: pageHeight - imgData.y - imgData.h,
-          width: imgData.w,
-          height: imgData.h
+          y: pageHeight - imgData.y - drawH,
+          width: drawW,
+          height: drawH
         });
       }
     }

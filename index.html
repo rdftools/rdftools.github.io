@@ -1756,7 +1756,13 @@ function pushLink(pageNum, box) {
     try { await currentRenderTask.promise; } catch (e) { /* 취소된 작업 */ }
   }
 
-  const myTask = page.render({ canvasContext: ctx, viewport });
+    // [수정] 색상 보정 없이 원본 색에 가깝게 렌더링
+  const myTask = page.render({
+    canvasContext: ctx,
+    viewport,
+    intent: 'print',
+    background: 'rgba(255,255,255,1)'
+  });
   currentRenderTask = myTask;
 
   try {
@@ -2459,7 +2465,12 @@ function pushLink(pageNum, box) {
       const ctx = c.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, c.width, c.height);
-      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+            await page.render({
+        canvasContext: ctx,
+        viewport: vp,
+        intent: 'print',
+        background: 'rgba(255,255,255,1)'
+      }).promise;
 
             const bytes = Math.round(c.toDataURL('image/png').length * 0.75);   // [수정] PNG 기준 용량
       const totalMB = (bytes * activePages.length) / 1024 / 1024;
@@ -2519,7 +2530,15 @@ function pushLink(pageNum, box) {
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvasContext: ctx, viewport }).promise;
+            // [수정] 미리보기와 같은 렌더링 옵션 적용
+      await page.render({
+        canvasContext: ctx,
+        viewport,
+        intent: 'print',
+        background: 'rgba(255,255,255,1)'
+      }).promise;
+
+      // PNG(무손실) 저장
 
       // [수정] JPEG(손실 압축) → PNG(무손실): 로고 색상이 변하지 않도록 함
       const png = canvas.toDataURL('image/png');

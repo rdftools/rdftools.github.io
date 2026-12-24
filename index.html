@@ -643,6 +643,7 @@ canvas#pdfCanvas {
 
   let mergeFiles = [];
   let draggedCardIndex = null;
+  let thumbRenderToken = 0;   // [수정] 썸네일 렌더 경쟁 방지용 토큰
 
   /* --- 구글 OAuth & Apps Script 중앙 로그 연동 설정 --- */
   const ADMIN_EMAIL = 'roh@impact7.kr';
@@ -2296,11 +2297,13 @@ function pushLink(pageNum, box) {
   /* --- 썸네일 드래그 앤 드롭 순서 이동 --- */
   async function renderPageThumbnails() {
     const container = document.getElementById('pageGridContainer');
+    const token = ++thumbRenderToken;          // [수정] 최신 렌더만 유효하도록 토큰 발급
     container.innerHTML = '';
 
     for (let i = 0; i < activePages.length; i++) {
       const pageNum = activePages[i];
       const page = await pdfJsDoc.getPage(pageNum);
+      if (token !== thumbRenderToken) return;  // [수정] 더 최신 렌더가 시작되었으면 중단
       const viewport = page.getViewport({ scale: 0.2 });
 
       const card = document.createElement('div');
@@ -2317,6 +2320,7 @@ function pushLink(pageNum, box) {
       card.addEventListener('dragleave', () => { card.classList.remove('drag-over'); });
       card.addEventListener('dragend', () => {
         card.classList.remove('dragging');
+        draggedCardIndex = null;               // [수정] 드래그 상태 초기화
         document.querySelectorAll('.page-thumb-card').forEach(c => c.classList.remove('drag-over'));
       });
       card.addEventListener('drop', (e) => {
@@ -2433,17 +2437,22 @@ function pushLink(pageNum, box) {
 
   async function openDownloadOptions() {
     if (!pdfJsDoc) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
+    if (activePages.length === 0) {              // [수정] 페이지가 전부 삭제된 경우 차단
+      alert('저장할 페이지가 없습니다. 페이지를 1개 이상 남겨 주세요.');
+      return;
+    }
 
     document.getElementById('dlOptionModal').style.display = 'flex';
     document.getElementById('dlEstimateDesc').textContent = '예상 용량을 계산하는 중...';
     document.getElementById('dlOptionList').innerHTML = '';
 
     const page = await pdfJsDoc.getPage(activePages[0]);
+    const rotation = pageRotations.get(activePages[0]) || 0;   // [수정] 회전 반영
     const html = [];
 
     for (let i = 0; i < DL_PRESETS.length; i++) {
       const pr = DL_PRESETS[i];
-      const vp = page.getViewport({ scale: pr.scale });
+      const vp = page.getViewport({ scale: pr.scale, rotation });
       const c = document.createElement('canvas');
       c.width = Math.round(vp.width);
       c.height = Math.round(vp.height);
@@ -2491,9 +2500,6 @@ function pushLink(pageNum, box) {
   
   // 암호화 PDF 대응: pdf.js 로 렌더한 뒤 이미지 기반 PDF 로 재구성
   async function buildDecryptedBuffer(scale = dlScale) {
-
-
-
     const { PDFDocument } = PDFLib;
     const outDoc = await PDFDocument.create();
 
@@ -2502,10 +2508,10 @@ function pushLink(pageNum, box) {
       await setProgress((i / activePages.length) * 70,
                         `고해상도 변환 ${i + 1} / ${activePages.length} 페이지`);
 
-
       const page = await pdfJsDoc.getPage(pageNum);
-      const base = page.getViewport({ scale: 1 });
-      const viewport = page.getViewport({ scale });
+      const rotation = pageRotations.get(pageNum) || 0;     // [수정] 회전 반영
+      const base = page.getViewport({ scale: 1, rotation }); // [수정] 회전된 크기 기준
+      const viewport = page.getViewport({ scale, rotation }); // [수정] 회전된 상태로 렌더
 
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(viewport.width);
@@ -2516,8 +2522,6 @@ function pushLink(pageNum, box) {
       await page.render({ canvasContext: ctx, viewport }).promise;
 
       const jpg = canvas.toDataURL('image/jpeg', dlQuality);
-
-
       const img = await outDoc.embedJpg(jpg);
       const outPage = outDoc.addPage([base.width, base.height]);
       outPage.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
@@ -2542,48 +2546,30 @@ function pushLink(pageNum, box) {
 
   async function processAndDownloadInner() {
     if (!rawBuffer) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
+    if (activePages.length === 0) throw new Error('저장할 페이지가 없습니다.');   // [수정]
 
-    const { PDFDocument, rgb, StandardFonts } = PDFLib;
-    let pdfDoc;
-    let usedFallback = false;
+    const { PDFDocument, rgb } = PDFLib;
 
-  // 항상 300dpi 고해상도로 재구성하여 저장
-  const rebuilt = await buildDecryptedBuffer();
-  pdfDoc = await PDFDocument.load(rebuilt);
-  usedFallback = true;
-
+    // 항상 고해상도로 재구성하여 저장 (회전/선택 페이지가 반영된 상태)
+    const rebuilt = await buildDecryptedBuffer();
+    const pdfDoc = await PDFDocument.load(rebuilt);
 
     pdfDoc.registerFontkit(fontkit);
     const fontBytes = await fetch(
       'https://cdn.jsdelivr.net/npm/@kfonts/nanum-gothic@0.2.0/src/NanumGothic.ttf'
-
     ).then(r => r.arrayBuffer());
-const helveticaFont = await pdfDoc.embedFont(fontBytes);
+    const helveticaFont = await pdfDoc.embedFont(fontBytes);
 
-
-    const allPages = pdfDoc.getPages();
-    // 재구성한 경우 이미 선택된 페이지만 담겨 있으므로 제거 단계를 건너뜀
-    const keep = usedFallback
-      ? activePages.slice()
-      : activePages.slice();
-
-    if (!usedFallback) {
-      for (let i = allPages.length; i >= 1; i--) {
-        if (!keep.includes(i)) pdfDoc.removePage(i - 1);
-      }
-    }
-
-
+    // 재구성본은 이미 activePages 순서대로 담겨 있으므로 keep 은 출력 순서 기준 원본 페이지 번호
+    const keep = activePages.slice();
     const createdPages = [];
 
     for (let i = 0; i < keep.length; i++) {
       const origPageNum = keep[i];
-      const copiedPage = usedFallback ? allPages[i] : allPages[origPageNum - 1];
+      const copiedPage = pdfDoc.getPages()[i];
       const pageHeight = copiedPage.getHeight();
       if (i % 5 === 0) await setProgress(70 + (i / keep.length) * 25,
                                          `편집 적용 ${i + 1} / ${keep.length} 페이지`);
-
-
 
       // 1. 마스킹
       const masks = manualMasks.get(origPageNum) || [];
@@ -2605,16 +2591,12 @@ const helveticaFont = await pdfDoc.embedFont(fontBytes);
         });
       });
 
-
       // 2. 텍스트
       const texts = textBoxes.get(origPageNum) || [];
-      console.log('페이지', origPageNum, '텍스트 개수', texts.length, texts);
-
       texts.forEach(t => {
         const fs = parseFloat(t.fontSize || 16);
-        const padX = 8;                              // 미리보기 padding-left (pt 기준)
-        const padY = 4;                              // 미리보기 padding-top (pt 기준)
-        // line-height:1 이므로 상단에서 첫 글자 기준선까지 거리 ≈ padY + fs * 0.8
+        const padX = 8;
+        const padY = 4;
         copiedPage.drawText(toWinAnsiSafe(t.text || ''), {
           x: t.x + padX,
           y: pageHeight - (t.y + padY + fs * 0.8),
@@ -2641,11 +2623,10 @@ const helveticaFont = await pdfDoc.embedFont(fontBytes);
       }
 
       createdPages.push({ origPageNum, pageObj: copiedPage, height: pageHeight });
-
     }
 
     // 4. 클릭 가능한 링크 Annotation 합성
-    createdPages.forEach((item, index) => {
+    createdPages.forEach((item) => {
       const links = linkBoxes.get(item.origPageNum) || [];
       links.forEach(l => {
         const linkX = l.x;
@@ -2653,11 +2634,11 @@ const helveticaFont = await pdfDoc.embedFont(fontBytes);
         const linkW = l.w;
         const linkH = l.h;
 
-          if (l.type === 'url') {
+        if (l.type === 'url') {
           const targetUrl = restoreUrl(l.targetUrl);
           if (!targetUrl) {
             console.warn('주소가 비어 있어 저장에서 제외된 링크', l);
-            return;                       // example.com 으로 덮어쓰지 않음
+            return;
           }
           const linkAnnot = pdfDoc.context.obj({
             Type: 'Annot',
@@ -2673,8 +2654,13 @@ const helveticaFont = await pdfDoc.embedFont(fontBytes);
           const linkRef = pdfDoc.context.register(linkAnnot);
           item.pageObj.node.addAnnot(linkRef);
         } else {
-          const targetPgNum = parseInt(l.targetPage, 10) || 1;
-          const targetIndex = Math.min(Math.max(0, targetPgNum - 1), createdPages.length - 1);
+          // [수정] 페이지 이동 링크: 원본 번호 기준으로 출력 위치를 찾는다
+          const targetOrig = parseInt(l.targetPage, 10);
+          const targetIndex = keep.indexOf(targetOrig);
+          if (targetIndex < 0) {
+            console.warn('대상 페이지가 삭제되어 링크를 제외합니다:', l);
+            return;
+          }
           const targetPageObj = createdPages[targetIndex].pageObj;
 
           const destArray = pdfDoc.context.obj([targetPageObj.ref, PDFLib.PDFName.of('Fit')]);
@@ -2721,8 +2707,6 @@ const helveticaFont = await pdfDoc.embedFont(fontBytes);
     logUserAction('PDF 다운로드', `${keep.length}p / ${sizeMB}MB / ${Math.round(dlScale * 72)}dpi 저장`);
     flushPendingLogs();
     showToast(`저장 완료 (${sizeMB}MB)`);
-
-
   }
 
   function prevPage() { if (currentActiveIndex > 0) { currentActiveIndex--; renderCurrentPage(); } }

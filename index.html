@@ -2325,11 +2325,35 @@
   }
 
   /* --- PDF 최종 저장 (원본 페이지 벡터 유지) --- */
-  async function processAndDownload() {
+  // [수정] 바로 저장하지 않고 확인 창을 먼저 띄운다
+  function processAndDownload() {
     if (!requireAllowedUser()) return;
     if (!rawBuffer) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
     if (activePages.length === 0) { alert('저장할 페이지가 없습니다. 페이지를 1개 이상 남겨 주세요.'); return; }
 
+    const rotated = [...pageRotations.values()].filter(v => v % 360 !== 0).length;
+    const maskCount = [...manualMasks.values()].reduce((s, arr) => s + arr.length, 0);
+    const textCount = [...textBoxes.values()].reduce((s, arr) => s + arr.length, 0);
+    const imageCount = [...imageBoxes.values()].reduce((s, arr) => s + arr.length, 0);
+    const linkCount = [...linkBoxes.values()].reduce((s, arr) => s + arr.length, 0);
+
+    document.getElementById('confirmSaveDesc').innerHTML = `
+      <div style="line-height:1.8; font-size:0.88rem; color:#111;">
+        • 저장 페이지: <b>${activePages.length}p</b> (원본 순서 ${activePages.join(', ')})<br>
+        • 회전된 페이지: <b>${rotated}개</b><br>
+        • 마스킹: <b>${maskCount}개</b> / 텍스트: <b>${textCount}개</b><br>
+        • 이미지: <b>${imageCount}개</b> / 링크: <b>${linkCount}개</b><br>
+        <span style="color:#6b7280;">원본 페이지를 그대로 복사하므로 화질 저하 없이 저장됩니다.</span>
+      </div>`;
+    document.getElementById('confirmSaveModal').style.display = 'flex';
+  }
+
+  function closeConfirmSave() {
+    document.getElementById('confirmSaveModal').style.display = 'none';
+  }
+
+  async function confirmSaveAndRun() {
+    closeConfirmSave();
     openProgress('PDF 생성 중...');
     try {
       await processAndDownloadInner();
@@ -2539,5 +2563,16 @@
     bindTabButtons();
   });
 </script>
+  <!-- [추가] 저장 전 확인 모달 -->
+<div class="modal-overlay" id="confirmSaveModal">
+  <div class="modal-box" style="max-width:460px; text-align:left; align-items:stretch;">
+    <div class="modal-title">PDF 저장 확인</div>
+    <div class="modal-desc" id="confirmSaveDesc">저장 정보를 계산하는 중...</div>
+    <div style="display:flex; gap:8px; margin-top:8px;">
+      <button class="file-btn" style="flex:1;" onclick="closeConfirmSave()">취소</button>
+      <button class="modal-btn" style="flex:2;" onclick="confirmSaveAndRun()">이대로 저장</button>
+    </div>
+  </div>
+</div>
 </body>
 </html>

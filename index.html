@@ -6,7 +6,8 @@
   <title>PDF All-in-One Editor Studio</title>
   <!-- Google Identity Services SDK -->
   <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <!-- [수정] pdf.js 2.16.105로 복구 (3.x 로드 시 스크립트 전체가 멈춤) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
   <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
   <script src="https://unpkg.com/@pdf-lib/fontkit@1.1.1/dist/fontkit.umd.min.js"></script>
   <style>
@@ -36,7 +37,7 @@
       flex-direction: column;
       gap: 16px;
     }
-    
+
     .header-banner {
       background: linear-gradient(135deg, var(--house-green), var(--primary));
       color: white;
@@ -55,7 +56,7 @@
     }
     .header-text h1 { font-size: 1.3rem; font-weight: 700; margin-bottom: 2px; }
     .header-text p { font-size: 0.85rem; opacity: 0.85; }
-    
+
     .header-auth-badge {
       background: rgba(255, 255, 255, 0.2);
       padding: 6px 14px; border-radius: 20px; font-size: 0.85rem;
@@ -130,7 +131,7 @@
     }
     .form-group { display: flex; flex-direction: column; gap: 6px; width: 100%; }
     .form-label { font-size: 0.85rem; font-weight: 600; color: #374151; }
-    
+
     .file-select-box {
       border: 1px solid var(--border); background: #f9f9f9; border-radius: 8px;
       padding: 8px 12px; display: flex; align-items: center; gap: 10px; width: 100%;
@@ -156,15 +157,13 @@
       display: flex; background: var(--card); border-radius: 10px;
       padding: 4px; border: 1px solid var(--border); gap: 4px; flex-wrap: nowrap; overflow-x: auto;
     }
-.tab-btn {
-  flex: 1; border: 2px solid transparent; background: transparent; padding: 8px 14px; font-size: 0.85rem;
-  font-weight: 600; color: #111111; border-radius: 8px; cursor: pointer; transition: 0.2s;
-  display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
-}
-
+    .tab-btn {
+      flex: 1; border: 2px solid transparent; background: transparent; padding: 8px 14px; font-size: 0.85rem;
+      font-weight: 600; color: #111111; border-radius: 8px; cursor: pointer; transition: 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+    }
     .tab-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.tab-btn.active { background: #ffffff; color: #111111; font-weight: 700; border: 2px solid #111111; }
-
+    .tab-btn.active { background: #ffffff; color: #111111; font-weight: 700; border: 2px solid #111111; }
 
     .section-card {
       background: var(--card); border-radius: 12px; border: 1px solid var(--border);
@@ -205,29 +204,28 @@
       color: white; border-radius: 50%; font-size: 11px; display: flex; align-items: center; justify-content: center; cursor: pointer; font-weight: bold;
     }
 
-.preview-container { border: 2px solid #111111; background: #ffffff; border-radius: 8px; min-height: 400px; overflow: auto; display: block; padding: 20px; position: relative; text-align: center; }
+    .preview-container { border: 2px solid #111111; background: #ffffff; border-radius: 8px; min-height: 400px; overflow: auto; display: block; padding: 20px; position: relative; text-align: center; }
 
-.canvas-wrapper {
-  position: relative;
-  display: inline-block;
-  user-select: none;
-  margin: 0 auto;
-  text-align: left;
-}
+    .canvas-wrapper {
+      position: relative;
+      display: inline-block;
+      user-select: none;
+      margin: 0 auto;
+      text-align: left;
+    }
 
-canvas#pdfCanvas {
-  background: white;
-  display: none;
-  border: 1px solid #111111;
-}
+    canvas#pdfCanvas {
+      background: white;
+      display: none;
+      border: 1px solid #111111;
+    }
 
-.empty-preview-text { color: #6b7280; font-size: 0.95rem; font-weight: 600; text-align: center; padding: 60px 20px; }
-
+    .empty-preview-text { color: #6b7280; font-size: 0.95rem; font-weight: 600; text-align: center; padding: 60px 20px; }
 
     /* 레이어 엘리먼트 스타일 */
     .mask-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: auto; cursor: crosshair; display: none; z-index: 10; }
     .mask-box-element { position: absolute; border: 1px solid var(--house-green); background: #ffffff !important; box-sizing: border-box; cursor: move; z-index: 15; user-select: none; }
-    
+
     .text-box-element {
       position: absolute; border: 2px dashed var(--primary); background: #ffffff; box-sizing: border-box;
       cursor: move; display: block; padding: 4px 8px; overflow: hidden; white-space: nowrap; z-index: 25; font-family: sans-serif; pointer-events: auto; user-select: none;
@@ -237,7 +235,7 @@ canvas#pdfCanvas {
 
     .img-box-element { position: absolute; border: 2px dashed var(--accent-green); box-sizing: border-box; cursor: move; z-index: 25; pointer-events: auto; user-select: none; }
     .img-box-element img { width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
-    
+
     .mask-handle { position: absolute; width: 12px; height: 12px; background: var(--primary); border: 1px solid #ffffff; border-radius: 50%; z-index: 60; }
     .handle-se { bottom: -6px; right: -6px; cursor: nwse-resize; }
 
@@ -257,11 +255,10 @@ canvas#pdfCanvas {
     .toolbar-group { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
 
     .button-group-bottom { display: flex; gap: 12px; margin-top: 8px; }
-.btn-apply-preview { background: #ffffff; color: #111111; border: 2px solid #111111; padding: 14px 20px; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; flex: 1; transition: background 0.2s, color 0.2s; }
-.btn-apply-preview:hover { background: #111111; color: #ffffff; }
-.btn-download-main { background: #ffffff; color: #111111; border: 2px solid #111111; padding: 14px 20px; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; flex: 1; transition: background 0.2s, color 0.2s; }
-.btn-download-main:hover { background: #111111; color: #ffffff; }
-
+    .btn-apply-preview { background: #ffffff; color: #111111; border: 2px solid #111111; padding: 14px 20px; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; flex: 1; transition: background 0.2s, color 0.2s; }
+    .btn-apply-preview:hover { background: #111111; color: #ffffff; }
+    .btn-download-main { background: #ffffff; color: #111111; border: 2px solid #111111; padding: 14px 20px; border-radius: 8px; font-size: 1rem; font-weight: 700; cursor: pointer; flex: 1; transition: background 0.2s, color 0.2s; }
+    .btn-download-main:hover { background: #111111; color: #ffffff; }
 
     .merge-dropzone { border: 2px dashed var(--accent-green); background: var(--light-green); border-radius: 12px; padding: 30px; text-align: center; cursor: pointer; transition: all 0.2s ease; }
     .merge-dropzone.dragover { background: #c2dcd2; border-color: var(--primary); transform: scale(1.01); }
@@ -290,17 +287,6 @@ canvas#pdfCanvas {
     <div class="g_id_signin" data-type="standard" data-size="large" data-theme="outline" data-text="sign_in_with" data-shape="rectangular" data-logo_alignment="left"></div>
   </div>
 </div>
-  <div class="modal-overlay" id="dlOptionModal">
-  <div class="modal-box" style="max-width:460px; text-align:left; align-items:stretch;">
-    <div class="modal-title">다운로드 품질 선택</div>
-    <div class="modal-desc" id="dlEstimateDesc">예상 용량을 계산하는 중...</div>
-    <div id="dlOptionList" style="display:flex; flex-direction:column; gap:8px;"></div>
-    <div style="display:flex; gap:8px; margin-top:8px;">
-      <button class="file-btn" style="flex:1;" onclick="closeDownloadOptions()">취소</button>
-      <button class="modal-btn" style="flex:2;" onclick="startDownloadWithOption()">이 품질로 다운로드</button>
-    </div>
-  </div>
-</div>
 
 <!-- 다운로드 진행률 모달 -->
 <div class="modal-overlay" id="progressModal">
@@ -320,7 +306,7 @@ canvas#pdfCanvas {
   </div>
 </div>
 
-<!-- 관리자 전용 일자별/계정별 감사 로그 모달 팝업 -->
+<!-- 관리자 전용 감사 로그 모달 -->
 <div class="modal-overlay" id="adminModal">
   <div class="modal-box admin-large">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -330,7 +316,6 @@ canvas#pdfCanvas {
       <button onclick="closeAdminModal()" style="background:none; border:none; font-size:1.2rem; cursor:pointer; color:#6b7280;">✕</button>
     </div>
 
-    <!-- 다중 검색 필터 바 -->
     <div class="log-filter-bar">
       <div class="filter-group">
         <label>일자:</label>
@@ -351,9 +336,9 @@ canvas#pdfCanvas {
       <div style="display:flex; gap:6px;">
         <button class="file-btn" onclick="resetLogFilter()">필터 초기화</button>
         <button class="file-btn" onclick="exportLogsCSV()">📥 CSV 다운로드</button>
-        <a href="https://docs.google.com/spreadsheets/d/1d1F1dLGcU_oJLSbcpbW1QgCjrpmdAgNbu_Nb73McG80/edit?usp=sharing" 
-           target="_blank" 
-           class="file-btn" 
+        <a href="https://docs.google.com/spreadsheets/d/1d1F1dLGcU_oJLSbcpbW1QgCjrpmdAgNbu_Nb73McG80/edit?usp=sharing"
+           target="_blank"
+           class="file-btn"
            style="background: var(--primary); color: white; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
            📊 구글 시트 바로가기
         </a>
@@ -390,7 +375,7 @@ canvas#pdfCanvas {
         <p>PDF 문서 통합 편집기</p>
       </div>
     </div>
-    
+
     <div class="header-auth-badge" id="headerAuthBadge" style="display:none;">
       <span class="badge-dot"></span>
       <span id="authenticatedUserEmail" style="font-weight:600;">user@gmail.com</span>
@@ -500,7 +485,7 @@ canvas#pdfCanvas {
       <h3 style="font-size:1rem;">페이지 삭제 및 순서 이동 (드래그 앤 드롭)</h3>
       <span style="font-size:0.85rem; color:#6b7280;">💡 썸네일을 마우스로 잡고 끌어서 <b>순서를 변경</b>하거나 <b>`✕` 버튼</b>으로 삭제하세요.</span>
     </div>
-    
+
     <div class="page-grid-container" id="pageGridContainer">
       <div style="grid-column:1/-1; text-align:center; color:#9ca3af; padding:30px;">PDF 분석을 완료하면 페이지 썸네일이 표시됩니다.</div>
     </div>
@@ -537,17 +522,8 @@ canvas#pdfCanvas {
         <input type="color" id="activeBgColor" value="#ffffff" onchange="updateActiveTextBox()">
         <label style="margin-left:6px;"><input type="checkbox" id="activeBgTransparent" onchange="updateActiveTextBox()"> 투명</label>
       </div>
-
-      <div class="toolbar-group">
-        <label>폰트:</label>
-        <select id="localFontSelect" class="input-field" style="width:180px; padding:6px;">
-          <option value="">기본 폰트(나눔고딕)</option>
-        </select>
-        <button class="file-btn" onclick="loadLocalFonts()">내 PC 폰트 불러오기</button>
-      </div>
     </div>
   </div>
-
 
   <div class="section-card" id="sectionImageEdit" style="display:none;">
     <h3 style="font-size:1rem;">외부 이미지 추가</h3>
@@ -586,9 +562,9 @@ canvas#pdfCanvas {
   </div>
 
   <div class="section-card">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <h3 style="font-size:0.95rem;">실시간 미리보기</h3>
-      <div style="display:flex; align-items:center; gap:8px;">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
         <button onclick="undoLastAction()" class="file-btn" style="background:var(--primary); color:white;" title="실행 취소 (Ctrl+Z)">↩ 실행 취소</button>
         <button onclick="rotateCurrentPage()" class="file-btn" style="background:var(--primary); color:white;">↻ 90° 회전</button>
         <button onclick="zoomOut()" class="file-btn">➖</button>
@@ -611,19 +587,23 @@ canvas#pdfCanvas {
 
     <div class="button-group-bottom">
       <button class="btn-apply-preview" id="applyPreviewBtn" onclick="applyCheckedWatermarks()">편집 적용하기</button>
-      <button class="btn-download-main" id="downloadBtn" onclick="openDownloadOptions()">편집 완료된 PDF 다운로드</button>
-
+      <button class="btn-download-main" id="downloadBtn" onclick="processAndDownload()">편집 완료된 PDF 다운로드</button>
     </div>
   </div>
 </div>
 
 <script>
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  // [수정] pdf.js 로드 확인: 실패 시 이후 모든 버튼이 동작하지 않으므로 안내
+  if (typeof pdfjsLib === 'undefined') {
+    alert('PDF 엔진(pdf.js)을 불러오지 못했습니다. 인터넷 연결 또는 광고 차단 설정을 확인한 뒤 새로고침해 주세요.');
+  } else {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+  }
 
   let rawBuffer = null;
   let pdfJsDoc = null;
   let totalPages = 0;
-  let activePages = []; 
+  let activePages = [];
   let currentActiveIndex = 0;
   let currentMainTab = 'watermark';
   let currentSubTab = 'text';
@@ -634,7 +614,7 @@ canvas#pdfCanvas {
   let textCandidates = [];
   let imageCandidates = [];
 
-  let manualMasks = new Map(); 
+  let manualMasks = new Map();
   let textBoxes = new Map();
   let imageBoxes = new Map();
   let linkBoxes = new Map();
@@ -643,7 +623,7 @@ canvas#pdfCanvas {
 
   let mergeFiles = [];
   let draggedCardIndex = null;
-  let thumbRenderToken = 0;   // [수정] 썸네일 렌더 경쟁 방지용 토큰
+  let thumbRenderToken = 0;
 
   /* --- 구글 OAuth & Apps Script 중앙 로그 연동 설정 --- */
   const ADMIN_EMAIL = 'roh@impact7.kr';
@@ -687,24 +667,18 @@ canvas#pdfCanvas {
   function logUserAction(type, detail) {
     const currentUser = localStorage.getItem(AUTH_STORAGE_KEY) || 'Unknown';
     const now = new Date();
-    
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const timeStr = `${dateStr} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
-    const payload = {
+    pendingLogs.push({
       action: 'write',
-      timestamp: `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`,
-      date: `${year}-${month}-${day}`,
+      timestamp: timeStr,
+      date: dateStr,
       user: currentUser,
       type: type,
       detail: detail
-    };
-
-    pendingLogs.push(payload);   // 다운로드가 성공해야 실제로 전송됨
+    });
   }
 
   function sendLogNow(payload) {
@@ -723,7 +697,6 @@ canvas#pdfCanvas {
     pendingLogs = [];
   }
 
-
   function initAuthState() {
     const savedEmail = localStorage.getItem(AUTH_STORAGE_KEY);
     if (savedEmail && isAllowedEmail(savedEmail)) {
@@ -731,7 +704,7 @@ canvas#pdfCanvas {
       closeAuthModal();
     } else {
       localStorage.removeItem(AUTH_STORAGE_KEY);
-      openAuthModal();   // 허용되지 않은 상태면 로그인 창을 띄움 (닫기 버튼 없음)
+      openAuthModal();
     }
   }
   function setAuthenticatedUI(email) {
@@ -771,11 +744,7 @@ canvas#pdfCanvas {
     tbody.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:#64748b;">로그 데이터를 불러오는 중입니다...</td></tr>';
 
     try {
-      const response = await fetch(LOG_SCRIPT_URL, {
-        method: 'GET',
-        redirect: 'follow'
-      });
-      
+      const response = await fetch(LOG_SCRIPT_URL, { method: 'GET', redirect: 'follow' });
       if (!response.ok) throw new Error('응답 실패: ' + response.status);
 
       fetchedRawLogs = await response.json();
@@ -790,7 +759,6 @@ canvas#pdfCanvas {
   function populateFilterOptions(logs) {
     const userSelect = document.getElementById('adminLogUserFilter');
     const typeSelect = document.getElementById('adminLogTypeFilter');
-
     const users = new Set();
     const types = new Set();
 
@@ -802,12 +770,12 @@ canvas#pdfCanvas {
     userSelect.innerHTML = '<option value="">전체 사용자</option>';
     users.forEach(u => {
       const displayId = u.includes('@') ? u.split('@')[0] : u;
-      userSelect.innerHTML += `<option value="${u}">${displayId}</option>`;
+      userSelect.innerHTML += `<option value="${escapeHtml(u)}">${escapeHtml(displayId)}</option>`;
     });
 
     typeSelect.innerHTML = '<option value="">전체 작업</option>';
     types.forEach(t => {
-      typeSelect.innerHTML += `<option value="${t}">${t}</option>`;
+      typeSelect.innerHTML += `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`;
     });
   }
 
@@ -832,30 +800,24 @@ canvas#pdfCanvas {
     document.getElementById('adminLogTypeFilter').value = '';
     renderAdminLogTable(fetchedRawLogs);
   }
-  function formatLogTime(raw) {
-    // 시트 값을 그대로 사용 (시간대 변환 없음)
-    return String(raw || '');
-  }
+
   // 어떤 형식의 날짜가 와도 한국 날짜(2026-12-07)로 바꿔 준다
   function toDisplayDate(v) {
     if (!v) return '';
     const s = String(v).trim();
-
-    // 이미 "2026-12-07" 형식이면 그대로 사용
-    const m = s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (m) return s;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
 
     const d = new Date(s);
     if (isNaN(d)) return s;
 
-    // 한국 시간 기준으로 년-월-일만 만든다
     return new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Seoul',
       year: 'numeric',
       month: '2-digit',
       day: '2-digit'
-    }).format(d);   // 결과 예: 2026-12-07
+    }).format(d);
   }
+
   function renderAdminLogTable(logs) {
     const tbody = document.getElementById('adminLogTableBody');
     if (!logs || logs.length === 0) {
@@ -867,9 +829,7 @@ canvas#pdfCanvas {
     const groupMap = {};
 
     logs.slice().reverse().forEach(log => {
-      // 어떤 형식이든 한국 날짜(년-월-일)로 정리해서 사용
       const formattedDate = toDisplayDate(log.date);
-
       let displayUser = log.user || '';
       if (displayUser.includes('@')) displayUser = displayUser.split('@')[0];
 
@@ -888,20 +848,19 @@ canvas#pdfCanvas {
     groups.forEach(g => {
       const typeHtml = Object.keys(g.types).map(t => {
         const n = g.types[t];
-        return `<span style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-weight:600; display:inline-block; margin:1px 2px 1px 0;">${t}${n > 1 ? ' ×' + n : ''}</span>`;
+        return `<span style="background:#e2e8f0; padding:2px 6px; border-radius:4px; font-weight:600; display:inline-block; margin:1px 2px 1px 0;">${escapeHtml(t)}${n > 1 ? ' ×' + n : ''}</span>`;
       }).join('');
 
       html += `
         <tr>
-          <td style="white-space: nowrap; vertical-align: top;">${g.date}</td>
-          <td style="vertical-align: top;"><b>${g.user}</b></td>
+          <td style="white-space: nowrap; vertical-align: top;">${escapeHtml(g.date)}</td>
+          <td style="vertical-align: top;"><b>${escapeHtml(g.user)}</b></td>
           <td style="vertical-align: top;">${typeHtml}</td>
-          <td style="vertical-align: top;">${g.details.join(' · ')}</td>
+          <td style="vertical-align: top;">${g.details.map(escapeHtml).join(' · ')}</td>
         </tr>
       `;
     });
     tbody.innerHTML = html;
-
   }
 
   function exportLogsCSV() {
@@ -911,15 +870,15 @@ canvas#pdfCanvas {
     }
     let csv = '\uFEFF일시,일자,사용자 계정,작업 유형,상세 작업 내용\n';
     fetchedRawLogs.forEach(l => {
-      // 시트에서 받은 값을 그대로 사용 (날짜 계산 없음)
-      csv += `"${String(l.timestamp || '')}","${toDisplayDate(l.date)}","${String(l.user || '')}","${String(l.type || '')}","${String(l.detail || '')}"\n`;
+      csv += `"${String(l.timestamp || '')}","${toDisplayDate(l.date)}","${String(l.user || '')}","${String(l.type || '')}","${String(l.detail || '').replace(/"/g, '""')}"\n`;
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `audit_logs_${new Date().toISOString().slice(0,10)}.csv`;
+    a.download = `audit_logs_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
 
   /* --- 파일 선택 및 드래그 앤 드롭 --- */
@@ -929,11 +888,16 @@ canvas#pdfCanvas {
 
   function onFileSelected(e) {
     const file = e.target.files[0];
+    e.target.value = '';
     if (file) loadMainPdfFile(file);
   }
 
   async function loadMainPdfFile(file) {
     if (!requireAllowedUser()) return;
+    if (typeof pdfjsLib === 'undefined') {
+      alert('PDF 엔진(pdf.js)이 로드되지 않았습니다. 새로고침 후 다시 시도해 주세요.');
+      return;
+    }
     if (!file || file.type !== 'application/pdf') {
       alert('PDF 파일만 선택이 가능합니다.');
       return;
@@ -948,7 +912,7 @@ canvas#pdfCanvas {
       rawBuffer = await file.arrayBuffer();
       pdfJsDoc = await pdfjsLib.getDocument({ data: new Uint8Array(rawBuffer.slice(0)) }).promise;
       totalPages = pdfJsDoc.numPages;
-      pendingLogs = [];   // 다운로드 없이 끝난 이전 작업은 기록하지 않음
+      pendingLogs = [];
       logUserAction('PDF 열기', `${file.name} (${totalPages}p)`);
 
       activePages = Array.from({ length: totalPages }, (_, i) => i + 1);
@@ -959,7 +923,6 @@ canvas#pdfCanvas {
       imageBoxes.clear();
       linkBoxes.clear();
 
-      // 링크 읽기가 실패해도 워터마크 분석은 계속 진행
       try {
         await loadExistingLinks();
       } catch (err) {
@@ -1064,7 +1027,6 @@ canvas#pdfCanvas {
     });
   }
 
-
   async function startMergeProcess() {
     if (!requireAllowedUser()) return;
     if (mergeFiles.length < 2) {
@@ -1074,16 +1036,14 @@ canvas#pdfCanvas {
 
     openProgress('PDF 병합 중...');
     try {
-      const { PDFDocument, PDFArray, PDFDict, PDFName, PDFRef, PDFNumber } = PDFLib;
+      const { PDFDocument, PDFArray, PDFDict, PDFName, PDFRef } = PDFLib;
       const mergedPdf = await PDFDocument.create();
-      const refMap = new Map();     // 원본 페이지 ref(문자열) → 병합 문서의 새 페이지 ref
-      const pairs = [];             // { src, srcPage, newPage }
+      const refMap = new Map();
+      const pairs = [];
       let dropped = 0;
 
-      // 1) 페이지 복사 + 대응표 만들기
       for (let f = 0; f < mergeFiles.length; f++) {
-        await setProgress((f / mergeFiles.length) * 60,
-                          `파일 읽는 중 ${f + 1} / ${mergeFiles.length}`);
+        await setProgress((f / mergeFiles.length) * 60, `파일 읽는 중 ${f + 1} / ${mergeFiles.length}`);
 
         const buffer = await mergeFiles[f].arrayBuffer();
         const src = await PDFDocument.load(buffer, { ignoreEncryption: true });
@@ -1096,7 +1056,6 @@ canvas#pdfCanvas {
         });
       }
 
-      // 원본 객체를 병합 문서로 복사 (페이지 참조 P, 목적지 Dest/D, 부모 Parent 는 제외)
       const SKIP = new Set(['P', 'Dest', 'D', 'Parent']);
       const deepCopy = (src, obj) => {
         if (obj instanceof PDFRef) {
@@ -1120,7 +1079,6 @@ canvas#pdfCanvas {
         return obj;
       };
 
-      // 목적지 배열(원본 페이지 참조)을 병합 문서의 새 페이지 참조로 바꾼다
       const remapDest = (src, destVal) => {
         const arr = destVal instanceof PDFRef ? src.context.lookup(destVal) : destVal;
         if (!(arr instanceof PDFArray)) return null;
@@ -1130,7 +1088,6 @@ canvas#pdfCanvas {
         return mergedPdf.context.obj([target, ...rest]);
       };
 
-      // 2) 각 페이지의 주석을 다시 만든다
       await setProgress(65, '링크 및 주석 정리 중...');
       pairs.forEach(({ src, srcPage, newPage }) => {
         newPage.node.delete(PDFName.of('Annots'));
@@ -1154,13 +1111,11 @@ canvas#pdfCanvas {
           const actionVal = dict.get(PDFName.of('A'));
           const action = actionVal ? src.context.lookup(actionVal) : undefined;
 
-          // (a) 웹 링크(URI): 그대로 복사
           if (action instanceof PDFDict && String(action.get(PDFName.of('S'))) === '/URI') {
             refs.push(mergedPdf.context.register(copiedAnnot));
             continue;
           }
 
-          // (b) 페이지 이동 링크: 목적지를 새 페이지로 다시 연결
           let newDest = null;
           if (action instanceof PDFDict && String(action.get(PDFName.of('S'))) === '/GoTo') {
             newDest = remapDest(src, action.get(PDFName.of('D')));
@@ -1172,12 +1127,11 @@ canvas#pdfCanvas {
             newDest = remapDest(src, dict.get(PDFName.of('Dest')));
             if (newDest) copiedAnnot.set(PDFName.of('Dest'), newDest);
           } else {
-            // 외부 파일, 다음 페이지 등 기타 링크: 원본 그대로 복사
             refs.push(mergedPdf.context.register(copiedAnnot));
             continue;
           }
 
-          if (!newDest) { dropped++; continue; }   // 대상 페이지가 병합 결과에 없으면 제외
+          if (!newDest) { dropped++; continue; }
           refs.push(mergedPdf.context.register(copiedAnnot));
         }
 
@@ -1186,7 +1140,6 @@ canvas#pdfCanvas {
         }
       });
 
-      // 3) 저장 및 다운로드
       await setProgress(90, '파일 저장 중...');
       const pdfBytes = await mergedPdf.save();
       const sizeMB = (pdfBytes.length / 1024 / 1024).toFixed(1);
@@ -1219,8 +1172,6 @@ canvas#pdfCanvas {
   }
 
   /* --- 워터마크 분석 (텍스트 + 반복 이미지) --- */
-
-  // 행렬 곱 (pdf.js Util.transform(ctm, m) 과 동일)
   function mulMatrix(m, ctm) {
     return [
       m[0]*ctm[0] + m[1]*ctm[2],
@@ -1232,7 +1183,6 @@ canvas#pdfCanvas {
     ];
   }
 
-  // 한 페이지에 그려진 모든 이미지의 위치/크기를 pt(좌상단 기준)로 수집
   async function collectPageImages(page, viewport) {
     const OPS = (window.pdfjsLib && pdfjsLib.OPS) || {};
     let opList;
@@ -1268,7 +1218,6 @@ canvas#pdfCanvas {
         (OPS.paintImageMaskXObject !== undefined && fn === OPS.paintImageMaskXObject) ||
         (OPS.paintInlineImageXObject !== undefined && fn === OPS.paintInlineImageXObject)
       ) {
-        // 네 꼭짓점을 viewport 좌표(좌상단 기준)로 변환 — CropBox/회전 자동 보정
         const pts = [[0,0],[1,0],[0,1],[1,1]].map(([u, v]) => {
           const px = ctm[0]*u + ctm[2]*v + ctm[4];
           const py = ctm[1]*u + ctm[3]*v + ctm[5];
@@ -1282,15 +1231,13 @@ canvas#pdfCanvas {
         const h = Math.max(...ys) - y;
 
         if (w > 3 && h > 3) {
-          found.push({ x, y, w, h }); // 좌상단 기준 pt
+          found.push({ x, y, w, h });
         }
       }
     }
     return found;
   }
 
-
-  // 같은 줄(baseline)에 있는 텍스트 조각을 하나의 문장으로 합침
   function mergeTextItemsIntoLines(items, pageHeightPt) {
     const lines = [];
 
@@ -1326,14 +1273,13 @@ canvas#pdfCanvas {
       return {
         text: text.replace(/\s+/g, ' ').trim(),
         x: minX,
-        y: pageHeightPt - L.yBase - L.h * 0.8,   // 좌상단 기준 pt
+        y: pageHeightPt - L.yBase - L.h * 0.8,
         w: Math.max(maxX - minX, 4),
         h: L.h * 1.3
       };
     }).filter(L => L.text.length > 1);
   }
 
-  // 위치는 무시하고 "크기"만으로 묶는다. 버킷 반올림 대신 대표값 비교라 경계 문제가 없음
   function clusterBySize(instances) {
     const clusters = [];
     instances.forEach(im => {
@@ -1360,7 +1306,7 @@ canvas#pdfCanvas {
     imageCandidates = [];
 
     const textMap = new Map();
-    const allImgInstances = [];        // 평면 배열로 모은 뒤 크기로 묶는다
+    const allImgInstances = [];
     let failedPages = 0;
 
     for (let p = 1; p <= totalPages; p++) {
@@ -1371,7 +1317,6 @@ canvas#pdfCanvas {
         const vp = page.getViewport({ scale: 1 });
         const pageArea = vp.width * vp.height;
 
-        // --- 텍스트 (줄 단위) ---
         const tc = await page.getTextContent();
         mergeTextItemsIntoLines(tc.items, vp.height).forEach(L => {
           if (!textMap.has(L.text)) {
@@ -1382,10 +1327,9 @@ canvas#pdfCanvas {
           e.bboxes.push({ page: p, x: L.x, y: L.y, w: L.w, h: L.h });
         });
 
-        // --- 이미지: 전부 모아두고 나중에 크기로 클러스터링 ---
         const imgs = await collectPageImages(page, vp);
         imgs.forEach(im => {
-          if (im.w * im.h > pageArea * 0.9) return;   // 전면 배경/스캔본 제외
+          if (im.w * im.h > pageArea * 0.9) return;
           allImgInstances.push({ page: p, x: im.x, y: im.y, w: im.w, h: im.h });
         });
       } catch (err) {
@@ -1430,12 +1374,10 @@ canvas#pdfCanvas {
   }
 
   function escapeHtml(s) {
-
     return String(s).replace(/[&<>"']/g, c =>
       ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
   }
 
-  // 후보 영역만 잘라 썸네일 렌더 (offsetX/offsetY 로 크롭)
   async function renderCandidateThumb(canvas, bbox) {
     try {
       const page = await pdfJsDoc.getPage(bbox.page);
@@ -1505,7 +1447,6 @@ canvas#pdfCanvas {
                    </span>`
                 : ''}
             </span>
-
           </div>
           <span class="candidate-count" style="${strong}">
             ${cand.pageCount}/${totalPages}p (${ratio}%)
@@ -1517,7 +1458,6 @@ canvas#pdfCanvas {
     }
   }
 
-
   function switchSubTab(sub) {
     currentSubTab = sub;
     document.getElementById('subText').classList.toggle('active', sub === 'text');
@@ -1525,7 +1465,6 @@ canvas#pdfCanvas {
     renderCandidates();
   }
 
-  // 구/신 버전 좌표 키를 모두 흡수해서 {x,y,w,h} 숫자로 정규화
   function normalizeBBox(b) {
     const x = Number(b.x !== undefined ? b.x : b.pdfX);
     const y = Number(b.y !== undefined ? b.y : b.pdfY);
@@ -1541,7 +1480,7 @@ canvas#pdfCanvas {
     let appliedCount = 0;
     let skipped = 0;
     const touchedPages = new Set();
-    const PAD = 1.5;   // 글자 외곽선 잔상 방지 여백(pt)
+    const PAD = 1.5;
 
     const pushMask = (bbox, tag) => {
       const n = normalizeBBox(bbox);
@@ -1551,7 +1490,6 @@ canvas#pdfCanvas {
       if (!manualMasks.has(pageNum)) manualMasks.set(pageNum, []);
       const list = manualMasks.get(pageNum);
 
-      // 같은 영역 중복 적용 방지 (버튼 두 번 눌러도 안 쌓임)
       const dup = list.some(m =>
         Math.abs(m.x - (n.x - PAD)) < 1 &&
         Math.abs(m.y - (n.y - PAD)) < 1 &&
@@ -1590,7 +1528,6 @@ canvas#pdfCanvas {
       return;
     }
 
-    // 적용된 페이지가 현재 화면에 없으면 첫 적용 페이지로 이동시켜 바로 확인
     const curPage = getCurrentPageNum();
     if (!touchedPages.has(curPage)) {
       const firstPage = Math.min(...touchedPages);
@@ -1602,134 +1539,127 @@ canvas#pdfCanvas {
     logUserAction('워터마크 제거', `선택 워터마크 마스킹 (${appliedCount}건 / ${touchedPages.size}p)`);
     showToast(`${touchedPages.size}개 페이지, 총 ${appliedCount}개 영역에 마스킹을 적용했습니다.`);
   }
-// PDF 이름 객체의 #XX 이스케이프와 깨진 스킴을 복원하고, 올바른 주소만 반환
-function restoreUrl(raw) {
-  let s = String(raw || '').trim();
 
-  // PDF 이름 이스케이프 복원: #2F → /, #3A → : 등 (모든 #XX 를 바이트로 변환)
-  s = s.replace(/#([0-9a-fA-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
-
-  // 앞에 붙은 이름 기호(/) 제거
-  s = s.replace(/^\/+/, '');
-
-  // https://https/ 같은 중복 스킴 정리
-  s = s.replace(/^(https?:\/\/)+(https?:\/\/)/i, '$2');
-  s = s.replace(/^https?:\/\/https?\//i, 'https://');
-
-  // 스킴이 없으면 https:// 추가
-  if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
-
-  return /^https?:\/\/[^\s]+$/i.test(s) ? s : '';   // 올바르지 않으면 빈 값
-}
-async function loadExistingLinks() {
-  const { PDFArray, PDFDict, PDFName, PDFNumber, PDFString, PDFHexString } = PDFLib;
-  let doc;
-  try {
-    doc = await PDFLib.PDFDocument.load(rawBuffer.slice(0), { ignoreEncryption: true });
-  } catch (e) {
-    console.warn('링크 읽기 실패', e);
-    return;
+  // PDF 이름 객체의 #XX 이스케이프와 깨진 스킴을 복원하고, 올바른 주소만 반환
+  function restoreUrl(raw) {
+    let s = String(raw || '').trim();
+    s = s.replace(/#([0-9a-fA-F]{2})/g, (m, h) => String.fromCharCode(parseInt(h, 16)));
+    s = s.replace(/^\/+/, '');
+    s = s.replace(/^(https?:\/\/)+(https?:\/\/)/i, '$2');
+    s = s.replace(/^https?:\/\/https?\//i, 'https://');
+    if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+    return /^https?:\/\/[^\s]+$/i.test(s) ? s : '';
   }
 
-  const getObj = (dict, key) => {
-    const v = dict.get(PDFName.of(key));
-    return v === undefined ? undefined : doc.context.lookup(v);
-  };
-  const numOf = (v) => (v instanceof PDFNumber ? v.asNumber() : Number(String(v)));
-
-  const pages = doc.getPages();
-  let count = 0;
-
-  for (let p = 1; p <= totalPages; p++) {
-    const pageObj = pages[p - 1];
-    const annots = getObj(pageObj.node, 'Annots');
-    if (!(annots instanceof PDFArray)) continue;
-
-    const H = pageObj.getHeight();
-
-    for (let i = 0; i < annots.size(); i++) {
-      const dict = doc.context.lookup(annots.get(i));
-      if (!(dict instanceof PDFDict)) continue;
-      if (String(dict.get(PDFName.of('Subtype'))) !== '/Link') continue;
-
-      const rect = getObj(dict, 'Rect');
-      if (!(rect instanceof PDFArray) || rect.size() < 4) continue;
-      const x1 = numOf(doc.context.lookup(rect.get(0)));
-      const y1 = numOf(doc.context.lookup(rect.get(1)));
-      const x2 = numOf(doc.context.lookup(rect.get(2)));
-      const y2 = numOf(doc.context.lookup(rect.get(3)));
-
-      const box = {
-        id: 'link_' + p + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
-        x: Math.min(x1, x2),
-        y: H - Math.max(y1, y2),
-        w: Math.abs(x2 - x1),
-        h: Math.abs(y2 - y1),
-        type: 'url', targetUrl: '', targetPage: p
-      };
-
-      const action = getObj(dict, 'A');
-      let destObj = dict.get(PDFName.of('Dest'));
-
-      if (action instanceof PDFDict) {
-        const s = String(action.get(PDFName.of('S')));
-        if (s === '/URI') {
-          const u = getObj(action, 'URI');
-          let raw = '';
-          if (u instanceof PDFString || u instanceof PDFHexString) {
-            raw = u.decodeText();
-          } else if (u) {
-            raw = String(u);          // PDF 이름 형식(이전 저장본)
-          }
-          const url = restoreUrl(raw);
-          console.log('웹 링크 발견:', p + '페이지', '원본:', raw, '→ 주소:', url || '(읽기 실패)');
-          box.type = 'url';
-          box.targetUrl = url;
-          if (url) { pushLink(p, box); count++; }   // 주소를 못 읽은 링크는 목록에 올리지 않음
-          continue;
-        }
-        if (s === '/GoTo') destObj = action.get(PDFName.of('D'));
-        else continue;
-      }
-
-      if (!destObj) continue;
-      const idx = await findPageIndex(doc, pages, destObj);
-      if (idx < 0) continue;
-      box.type = 'page';
-      box.targetPage = idx + 1;
-      pushLink(p, box);
-      count++;
-    }
-  }
-  console.log('기존 링크 읽기 완료:', count + '개');
-}
-
-async function findPageIndex(doc, pages, dest) {
-  const { PDFArray, PDFRef, PDFName, PDFString, PDFHexString } = PDFLib;
-  let d = dest;
-  if (d instanceof PDFRef) d = doc.context.lookup(d);
-
-  if (d instanceof PDFArray) {
-    const ref = String(d.get(0));
-    return pages.findIndex(pg => String(pg.ref) === ref);
-  }
-
-  let name = null;
-  if (d instanceof PDFName) name = String(d).replace(/^\//, '');
-  else if (d instanceof PDFString || d instanceof PDFHexString) name = d.decodeText();
-  if (name) {
+  async function loadExistingLinks() {
+    const { PDFArray, PDFDict, PDFName, PDFNumber, PDFString, PDFHexString } = PDFLib;
+    let doc;
     try {
-      const arr = await pdfJsDoc.getDestination(name);
-      if (arr && arr[0]) return await pdfJsDoc.getPageIndex(arr[0]);
-    } catch (e) { /* 해석 실패 */ }
-  }
-  return -1;
-}
+      doc = await PDFLib.PDFDocument.load(rawBuffer.slice(0), { ignoreEncryption: true });
+    } catch (e) {
+      console.warn('링크 읽기 실패', e);
+      return;
+    }
 
-function pushLink(pageNum, box) {
-  if (!linkBoxes.has(pageNum)) linkBoxes.set(pageNum, []);
-  linkBoxes.get(pageNum).push(box);
-}
+    const getObj = (dict, key) => {
+      const v = dict.get(PDFName.of(key));
+      return v === undefined ? undefined : doc.context.lookup(v);
+    };
+    const numOf = (v) => (v instanceof PDFNumber ? v.asNumber() : Number(String(v)));
+
+    const pages = doc.getPages();
+    let count = 0;
+
+    for (let p = 1; p <= totalPages; p++) {
+      const pageObj = pages[p - 1];
+      const annots = getObj(pageObj.node, 'Annots');
+      if (!(annots instanceof PDFArray)) continue;
+
+      const H = pageObj.getHeight();
+
+      for (let i = 0; i < annots.size(); i++) {
+        const dict = doc.context.lookup(annots.get(i));
+        if (!(dict instanceof PDFDict)) continue;
+        if (String(dict.get(PDFName.of('Subtype'))) !== '/Link') continue;
+
+        const rect = getObj(dict, 'Rect');
+        if (!(rect instanceof PDFArray) || rect.size() < 4) continue;
+        const x1 = numOf(doc.context.lookup(rect.get(0)));
+        const y1 = numOf(doc.context.lookup(rect.get(1)));
+        const x2 = numOf(doc.context.lookup(rect.get(2)));
+        const y2 = numOf(doc.context.lookup(rect.get(3)));
+
+        const box = {
+          id: 'link_' + p + '_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          x: Math.min(x1, x2),
+          y: H - Math.max(y1, y2),
+          w: Math.abs(x2 - x1),
+          h: Math.abs(y2 - y1),
+          type: 'url', targetUrl: '', targetPage: p
+        };
+
+        const action = getObj(dict, 'A');
+        let destObj = dict.get(PDFName.of('Dest'));
+
+        if (action instanceof PDFDict) {
+          const s = String(action.get(PDFName.of('S')));
+          if (s === '/URI') {
+            const u = getObj(action, 'URI');
+            let raw = '';
+            if (u instanceof PDFString || u instanceof PDFHexString) {
+              raw = u.decodeText();
+            } else if (u) {
+              raw = String(u);
+            }
+            const url = restoreUrl(raw);
+            box.type = 'url';
+            box.targetUrl = url;
+            if (url) { pushLink(p, box); count++; }
+            continue;
+          }
+          if (s === '/GoTo') destObj = action.get(PDFName.of('D'));
+          else continue;
+        }
+
+        if (!destObj) continue;
+        const idx = await findPageIndex(doc, pages, destObj);
+        if (idx < 0) continue;
+        box.type = 'page';
+        box.targetPage = idx + 1;
+        pushLink(p, box);
+        count++;
+      }
+    }
+    console.log('기존 링크 읽기 완료:', count + '개');
+  }
+
+  async function findPageIndex(doc, pages, dest) {
+    const { PDFArray, PDFRef, PDFName, PDFString, PDFHexString } = PDFLib;
+    let d = dest;
+    if (d instanceof PDFRef) d = doc.context.lookup(d);
+
+    if (d instanceof PDFArray) {
+      const ref = String(d.get(0));
+      return pages.findIndex(pg => String(pg.ref) === ref);
+    }
+
+    let name = null;
+    if (d instanceof PDFName) name = String(d).replace(/^\//, '');
+    else if (d instanceof PDFString || d instanceof PDFHexString) name = d.decodeText();
+    if (name) {
+      try {
+        const arr = await pdfJsDoc.getDestination(name);
+        if (arr && arr[0]) return await pdfJsDoc.getPageIndex(arr[0]);
+      } catch (e) { /* 해석 실패 */ }
+    }
+    return -1;
+  }
+
+  function pushLink(pageNum, box) {
+    if (!linkBoxes.has(pageNum)) linkBoxes.set(pageNum, []);
+    linkBoxes.get(pageNum).push(box);
+  }
+
   /* --- 렌더링 및 레이어 구성 --- */
   function getCurrentPageNum() { return activePages[currentActiveIndex]; }
 
@@ -1751,38 +1681,32 @@ function pushLink(pageNum, box) {
     canvas.style.display = 'block';
     document.getElementById('emptyPreviewText').style.display = 'none';
 
-  if (currentRenderTask) {
-    currentRenderTask.cancel();
-    try { await currentRenderTask.promise; } catch (e) { /* 취소된 작업 */ }
+    if (currentRenderTask) {
+      try { currentRenderTask.cancel(); } catch (e) {}
+      try { await currentRenderTask.promise; } catch (e) { /* 취소된 작업 */ }
+    }
+
+    const myTask = page.render({ canvasContext: ctx, viewport });
+    currentRenderTask = myTask;
+
+    try {
+      await myTask.promise;
+    } catch (e) {
+      if (e && e.name === 'RenderingCancelledException') return;
+      throw e;
+    }
+
+    if (currentRenderTask !== myTask) return;
+
+    syncOverlayBoxes(pageNum);
   }
-
-    // [수정] 색상 보정 없이 원본 색에 가깝게 렌더링
-  const myTask = page.render({
-    canvasContext: ctx,
-    viewport,
-    intent: 'print',
-    background: 'rgba(255,255,255,1)'
-  });
-  currentRenderTask = myTask;
-
-  try {
-    await myTask.promise;
-  } catch (e) {
-    if (e && e.name === 'RenderingCancelledException') return;
-    throw e;
-  }
-
-  if (currentRenderTask !== myTask) return;
-
-  syncOverlayBoxes(pageNum);
-}
 
   /* --- 레이어 싱크 --- */
   function syncOverlayBoxes(pageNum) {
     const overlay = document.getElementById('maskOverlay');
     overlay.innerHTML = '';
 
-    const Z = renderZoomScale;   // ★ 추가: 데이터는 PDF pt, 화면 표시는 pt × Z
+    const Z = renderZoomScale;
 
     const tabsToOverlay = ['watermark', 'masking', 'textEdit', 'imageEdit', 'linkEdit'];
     if (tabsToOverlay.includes(currentMainTab)) {
@@ -1797,8 +1721,8 @@ function pushLink(pageNum, box) {
     masks.forEach(m => {
       const box = document.createElement('div');
       box.className = 'mask-box-element';
-      box.style.left = `${m.x * Z}px`; box.style.top = `${m.y * Z}px`;          // ★
-      box.style.width = `${m.w * Z}px`; box.style.height = `${m.h * Z}px`;      // ★
+      box.style.left = `${m.x * Z}px`; box.style.top = `${m.y * Z}px`;
+      box.style.width = `${m.w * Z}px`; box.style.height = `${m.h * Z}px`;
 
       makeElementDraggable(box, m, pageNum);
 
@@ -1818,7 +1742,6 @@ function pushLink(pageNum, box) {
       overlay.appendChild(box);
     });
 
-
     // 2. 텍스트 박스
     const texts = textBoxes.get(pageNum) || [];
     texts.forEach(t => {
@@ -1826,13 +1749,12 @@ function pushLink(pageNum, box) {
       box.className = 'text-box-element' + (activeSelectedElement === t ? ' selected' : '');
       box.style.left = `${t.x * Z}px`; box.style.top = `${t.y * Z}px`;
       box.style.fontSize = `${parseFloat(t.fontSize) * Z}px`;
-      box.style.lineHeight = '1';                                               // 줄 높이를 글자 크기와 같게 고정
+      box.style.lineHeight = '1';
       box.style.height = 'auto';
       box.style.padding = `${4 * Z}px ${8 * Z}px`;
       box.style.color = t.color;
       box.style.backgroundColor = t.bgTransparent ? 'transparent' : t.bgColor;
       box.textContent = t.text || '텍스트';
-
 
       makeElementDraggable(box, t, pageNum);
 
@@ -1860,7 +1782,6 @@ function pushLink(pageNum, box) {
         e.stopPropagation();
         textBoxes.set(pageNum, texts.filter(item => item.id !== t.id));
         if (activeSelectedElement === t) activeSelectedElement = null;
-
         syncOverlayBoxes(pageNum);
       };
       box.appendChild(closeBtn);
@@ -1872,13 +1793,13 @@ function pushLink(pageNum, box) {
     imgs.forEach(imgData => {
       const box = document.createElement('div');
       box.className = 'img-box-element';
-      box.style.left = `${imgData.x * Z}px`; box.style.top = `${imgData.y * Z}px`;        // ★
-      box.style.width = `${imgData.w * Z}px`; box.style.height = `${imgData.h * Z}px`;    // ★
+      box.style.left = `${imgData.x * Z}px`; box.style.top = `${imgData.y * Z}px`;
+      box.style.width = `${imgData.w * Z}px`; box.style.height = `${imgData.h * Z}px`;
 
       const imgTag = document.createElement('img');
       imgTag.src = imgData.src;
-      imgTag.style.objectFit = 'fill';   // ★ 박스 자체가 원본 비율이므로 fill 로 두면 왜곡 없음
-      imgTag.draggable = false;          // ★ 브라우저 기본 이미지 드래그 차단(이동 끊김 방지)
+      imgTag.style.objectFit = 'fill';
+      imgTag.draggable = false;
       box.appendChild(imgTag);
 
       makeElementDraggable(box, imgData, pageNum);
@@ -1904,8 +1825,8 @@ function pushLink(pageNum, box) {
     links.forEach(l => {
       const box = document.createElement('div');
       box.className = 'link-box-element' + (activeSelectedElement === l ? ' selected' : '');
-      box.style.left = `${l.x * Z}px`; box.style.top = `${l.y * Z}px`;          // ★
-      box.style.width = `${l.w * Z}px`; box.style.height = `${l.h * Z}px`;      // ★
+      box.style.left = `${l.x * Z}px`; box.style.top = `${l.y * Z}px`;
+      box.style.width = `${l.w * Z}px`; box.style.height = `${l.h * Z}px`;
 
       const badge = document.createElement('div');
       badge.className = 'link-tag-badge';
@@ -1946,7 +1867,6 @@ function pushLink(pageNum, box) {
     });
   }
 
-
   function makeElementDraggable(elm, dataObj, pageNum) {
     let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
     elm.onmousedown = (e) => {
@@ -1961,14 +1881,13 @@ function pushLink(pageNum, box) {
         pos2 = pos4 - e2.clientY;
         pos3 = e2.clientX;
         pos4 = e2.clientY;
-        
+
         let newX = elm.offsetLeft - pos1;
         let newY = elm.offsetTop - pos2;
         elm.style.left = newX + "px";
         elm.style.top = newY + "px";
-        dataObj.x = newX / renderZoomScale;   // ★ pt 로 환산해 저장
+        dataObj.x = newX / renderZoomScale;
         dataObj.y = newY / renderZoomScale;
-
       };
 
       document.onmouseup = () => {
@@ -1985,31 +1904,30 @@ function pushLink(pageNum, box) {
       const Z = renderZoomScale;
       const startX = e.clientX, startY = e.clientY;
       const startW = dataObj.w * Z, startH = dataObj.h * Z;
-      const lockRatio = !!dataObj.ratio;     // 이미지 박스만 ratio 를 가짐
+      const lockRatio = !!dataObj.ratio;
 
       document.onmousemove = (e2) => {
         e2.preventDefault();
         let newW = startW + (e2.clientX - startX);
         let newH = startH + (e2.clientY - startY);
 
-        // 이미지는 기본적으로 비율 고정, Shift 를 누르면 자유 변형
         if (lockRatio && !e2.shiftKey) newH = newW / dataObj.ratio;
 
         if (newW < 20 || newH < 20) return;
         elm.style.width = newW + 'px';
         elm.style.height = newH + 'px';
-        dataObj.w = newW / Z;                // 저장은 항상 PDF pt 기준
+        dataObj.w = newW / Z;
         dataObj.h = newH / Z;
       };
 
       document.onmouseup = () => { document.onmousemove = null; document.onmouseup = null; };
     };
   }
+
   function makeTextResizable(elm, handle, dataObj, pageNum) {
     handle.onmousedown = (e) => {
       e.stopPropagation();
       e.preventDefault();
-      const Z = renderZoomScale;
       const startX = e.clientX;
       const startFs = parseFloat(dataObj.fontSize) || 16;
       const startW = elm.offsetWidth;
@@ -2021,7 +1939,7 @@ function pushLink(pageNum, box) {
         if (newFs < 6) newFs = 6;
         if (newFs > 200) newFs = 200;
         dataObj.fontSize = newFs;
-        elm.style.fontSize = (newFs * Z) + 'px';
+        elm.style.fontSize = (newFs * renderZoomScale) + 'px';
         const fsInput = document.getElementById('activeFontSize');
         if (activeSelectedElement === dataObj && fsInput) fsInput.value = newFs;
       };
@@ -2033,7 +1951,6 @@ function pushLink(pageNum, box) {
       };
     };
   }
-
 
   /* --- 영역 마스킹 수동 드래그 생성 --- */
   let isDrawingMask = false;
@@ -2065,15 +1982,10 @@ function pushLink(pageNum, box) {
     const curX = e.clientX - rect.left;
     const curY = e.clientY - rect.top;
 
-    const w = Math.abs(curX - startX);
-    const h = Math.abs(curY - startY);
-    const left = Math.min(curX, startX);
-    const top = Math.min(curY, startY);
-
-    currentMaskBox.style.width = `${w}px`;
-    currentMaskBox.style.height = `${h}px`;
-    currentMaskBox.style.left = `${left}px`;
-    currentMaskBox.style.top = `${top}px`;
+    currentMaskBox.style.width = `${Math.abs(curX - startX)}px`;
+    currentMaskBox.style.height = `${Math.abs(curY - startY)}px`;
+    currentMaskBox.style.left = `${Math.min(curX, startX)}px`;
+    currentMaskBox.style.top = `${Math.min(curY, startY)}px`;
   });
 
   overlayElem.addEventListener('mouseup', () => {
@@ -2123,7 +2035,6 @@ function pushLink(pageNum, box) {
     activeSelectedElement.color = document.getElementById('activeTextColor').value;
     activeSelectedElement.bgColor = document.getElementById('activeBgColor').value;
     activeSelectedElement.bgTransparent = document.getElementById('activeBgTransparent').checked;
-
     syncOverlayBoxes(getCurrentPageNum());
   }
 
@@ -2138,7 +2049,7 @@ function pushLink(pageNum, box) {
     });
   }
 
-  // PNG/JPEG 가 아니면(WebP, GIF, BMP 등) PNG 로 변환 + 원본 픽셀 크기 반환
+  // PNG/JPEG 가 아니면 PNG 로 변환 + 원본 픽셀 크기 반환
   function normalizeImage(dataUrl) {
     return new Promise((resolve, reject) => {
       const img = new Image();
@@ -2169,20 +2080,20 @@ function pushLink(pageNum, box) {
     try {
       const pageNum = getCurrentPageNum();
       const page = await pdfJsDoc.getPage(pageNum);
-      const base = page.getViewport({ scale: 1 });        // PDF 원본 크기(pt)
+      const base = page.getViewport({ scale: 1 });
 
       const dataUrl = await readFileAsDataURL(file);
       const { src, naturalW, naturalH } = await normalizeImage(dataUrl);
 
-      const ratio = naturalW / naturalH;                   // 원본 가로세로비
-      let w = Math.min(naturalW, base.width * 0.4);        // 페이지 폭의 40% 이내
+      const ratio = naturalW / naturalH;
+      let w = Math.min(naturalW, base.width * 0.4);
       let h = w / ratio;
       if (h > base.height * 0.4) { h = base.height * 0.4; w = h * ratio; }
 
       if (!imageBoxes.has(pageNum)) imageBoxes.set(pageNum, []);
       imageBoxes.get(pageNum).push({
         id: 'img_' + Date.now(),
-        x: 60, y: 60,                                      // PDF pt 기준 좌표
+        x: 60, y: 60,
         w: Math.round(w), h: Math.round(h),
         ratio, src
       });
@@ -2224,7 +2135,7 @@ function pushLink(pageNum, box) {
     activeSelectedElement.type = type;
     if (type === 'url') activeSelectedElement.targetUrl = document.getElementById('activeLinkTargetUrl').value;
     else activeSelectedElement.targetPage = document.getElementById('activeLinkTargetPage').value;
-    
+
     const badge = document.getElementById(`link_badge_${activeSelectedElement.id}`);
     if (badge) {
       badge.textContent = type === 'url' ? `🔗 ${activeSelectedElement.targetUrl || 'URL주소'}` : `📄 p.${activeSelectedElement.targetPage || '1'}`;
@@ -2299,17 +2210,16 @@ function pushLink(pageNum, box) {
     });
   }
 
-
   /* --- 썸네일 드래그 앤 드롭 순서 이동 --- */
   async function renderPageThumbnails() {
     const container = document.getElementById('pageGridContainer');
-    const token = ++thumbRenderToken;          // [수정] 최신 렌더만 유효하도록 토큰 발급
+    const token = ++thumbRenderToken;
     container.innerHTML = '';
 
     for (let i = 0; i < activePages.length; i++) {
       const pageNum = activePages[i];
       const page = await pdfJsDoc.getPage(pageNum);
-      if (token !== thumbRenderToken) return;  // [수정] 더 최신 렌더가 시작되었으면 중단
+      if (token !== thumbRenderToken) return;
       const viewport = page.getViewport({ scale: 0.2 });
 
       const card = document.createElement('div');
@@ -2326,7 +2236,7 @@ function pushLink(pageNum, box) {
       card.addEventListener('dragleave', () => { card.classList.remove('drag-over'); });
       card.addEventListener('dragend', () => {
         card.classList.remove('dragging');
-        draggedCardIndex = null;               // [수정] 드래그 상태 초기화
+        draggedCardIndex = null;
         document.querySelectorAll('.page-thumb-card').forEach(c => c.classList.remove('drag-over'));
       });
       card.addEventListener('drop', (e) => {
@@ -2373,43 +2283,15 @@ function pushLink(pageNum, box) {
     renderCurrentPage();
     showToast('선택한 페이지가 삭제되었습니다.');
   }
+
   function hexToRgb(hex) {
     const { rgb } = PDFLib;
     const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '#000000');
     if (!m) return rgb(0, 0, 0);
-    return rgb(parseInt(m[1],16)/255, parseInt(m[2],16)/255, parseInt(m[3],16)/255);
-  }
-  let localFontList = [];
-
-  async function loadLocalFonts() {
-    if (!window.queryLocalFonts) {
-      alert('이 브라우저는 PC 폰트 읽기를 지원하지 않습니다.\n크롬 또는 엣지에서 사용해 주세요.');
-      return;
-    }
-    try {
-      localFontList = await window.queryLocalFonts();
-    } catch (err) {
-      alert('폰트 권한이 거부되었습니다.\n기본 폰트로 진행됩니다.');
-      return;
-    }
-    const sel = document.getElementById('localFontSelect');
-    sel.innerHTML = '<option value="">기본 폰트(나눔고딕)</option>';
-    localFontList.forEach((f, i) => {
-      const op = document.createElement('option');
-      op.value = i;
-      op.textContent = f.fullName;
-      sel.appendChild(op);
-    });
-    alert(localFontList.length + '개의 폰트를 찾았습니다.');
+    return rgb(parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255);
   }
 
-  // Helvetica 는 한글을 인코딩하지 못해 save() 가 통째로 실패합니다.
-  function toWinAnsiSafe(str) {
-    return String(str);
-  }
-
-
-  /* --- PDF 최종 저장 --- */
+  /* --- 진행률 모달 --- */
   function openProgress(title) {
     document.getElementById('progressTitle').textContent = title || 'PDF 생성 중...';
     document.getElementById('progressBarFill').style.width = '0%';
@@ -2423,7 +2305,6 @@ function pushLink(pageNum, box) {
     document.getElementById('progressBarFill').style.width = p + '%';
     document.getElementById('progressPercent').textContent = p + '%';
     if (stepText) document.getElementById('progressStep').textContent = stepText;
-    // 브라우저가 화면을 다시 그릴 틈을 준다 (이게 없으면 막대가 안 움직임)
     return new Promise(r => setTimeout(r, 0));
   }
 
@@ -2431,125 +2312,12 @@ function pushLink(pageNum, box) {
     document.getElementById('progressModal').style.display = 'none';
   }
 
-  let dlScale = 300 / 72;      // 실제 저장에 쓰이는 배율
-  let dlQuality = 0.95;
-
-  const DL_PRESETS = [
-    { label: '300 dpi (최고 화질, 인쇄용, 색상 보존)', scale: 300 / 72, q: 1 },
-    { label: '200 dpi (권장, 색상 보존)', scale: 200 / 72, q: 1 },
-    { label: '150 dpi (화면 열람용, 색상 보존)', scale: 150 / 72, q: 1 },
-    { label: '100 dpi (최소 용량, 색상 보존)', scale: 100 / 72, q: 1 }
-  ];
-
-  async function openDownloadOptions() {
-    if (!pdfJsDoc) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
-    if (activePages.length === 0) {              // [수정] 페이지가 전부 삭제된 경우 차단
-      alert('저장할 페이지가 없습니다. 페이지를 1개 이상 남겨 주세요.');
-      return;
-    }
-
-    document.getElementById('dlOptionModal').style.display = 'flex';
-    document.getElementById('dlEstimateDesc').textContent = '예상 용량을 계산하는 중...';
-    document.getElementById('dlOptionList').innerHTML = '';
-
-    const page = await pdfJsDoc.getPage(activePages[0]);
-    const rotation = pageRotations.get(activePages[0]) || 0;   // [수정] 회전 반영
-    const html = [];
-
-    for (let i = 0; i < DL_PRESETS.length; i++) {
-      const pr = DL_PRESETS[i];
-      const vp = page.getViewport({ scale: pr.scale, rotation });
-      const c = document.createElement('canvas');
-      c.width = Math.round(vp.width);
-      c.height = Math.round(vp.height);
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, c.width, c.height);
-            await page.render({
-        canvasContext: ctx,
-        viewport: vp,
-        intent: 'print',
-        background: 'rgba(255,255,255,1)'
-      }).promise;
-
-            const bytes = Math.round(c.toDataURL('image/png').length * 0.75);   // [수정] PNG 기준 용량
-      const totalMB = (bytes * activePages.length) / 1024 / 1024;
-      pr.estMB = totalMB;
-
-      const warn = totalMB > 300
-        ? ' <span style="color:#b91c1c; font-weight:700;">⚠ 너무 큼</span>'
-        : (totalMB > 120 ? ' <span style="color:#b45309;">용량 주의</span>' : '');
-
-      html.push(`
-        <label style="display:flex; align-items:center; gap:10px; border:1px solid var(--border);
-                      border-radius:8px; padding:10px 12px; cursor:pointer;">
-          <input type="radio" name="dlPreset" value="${i}" ${i === 1 ? 'checked' : ''}>
-          <span style="flex:1; font-size:0.88rem; font-weight:600;">${pr.label}${warn}</span>
-          <span class="candidate-count">약 ${totalMB.toFixed(0)} MB</span>
-        </label>
-      `);
-    }
-
-    document.getElementById('dlOptionList').innerHTML = html.join('');
-    document.getElementById('dlEstimateDesc').textContent =
-      `${activePages.length}페이지 기준 예상 용량입니다. 용량이 300MB를 넘으면 브라우저가 저장에 실패할 수 있습니다.`;
-  }
-
-  function closeDownloadOptions() {
-    document.getElementById('dlOptionModal').style.display = 'none';
-  }
-
-  function startDownloadWithOption() {
-    const sel = document.querySelector('input[name="dlPreset"]:checked');
-    const pr = DL_PRESETS[sel ? Number(sel.value) : 1];
-    dlScale = pr.scale;
-    dlQuality = pr.q;
-    closeDownloadOptions();
-    processAndDownload();
-  }
-
-  
-  // 암호화 PDF 대응: pdf.js 로 렌더한 뒤 이미지 기반 PDF 로 재구성
-  async function buildDecryptedBuffer(scale = dlScale) {
-    const { PDFDocument } = PDFLib;
-    const outDoc = await PDFDocument.create();
-
-    for (let i = 0; i < activePages.length; i++) {
-      const pageNum = activePages[i];
-      await setProgress((i / activePages.length) * 70,
-                        `고해상도 변환 ${i + 1} / ${activePages.length} 페이지`);
-
-      const page = await pdfJsDoc.getPage(pageNum);
-      const rotation = pageRotations.get(pageNum) || 0;
-      const base = page.getViewport({ scale: 1, rotation });
-      const viewport = page.getViewport({ scale, rotation });
-
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.round(viewport.width);
-      canvas.height = Math.round(viewport.height);
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-            // [수정] 미리보기와 같은 렌더링 옵션 적용
-      await page.render({
-        canvasContext: ctx,
-        viewport,
-        intent: 'print',
-        background: 'rgba(255,255,255,1)'
-      }).promise;
-
-      // PNG(무손실) 저장
-
-      // [수정] JPEG(손실 압축) → PNG(무손실): 로고 색상이 변하지 않도록 함
-      const png = canvas.toDataURL('image/png');
-      const img = await outDoc.embedPng(png);
-      const outPage = outDoc.addPage([base.width, base.height]);
-      outPage.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
-    }
-
-    return await outDoc.save();
-  }
+  /* --- PDF 최종 저장 (원본 페이지 벡터 유지) --- */
   async function processAndDownload() {
+    if (!requireAllowedUser()) return;
+    if (!rawBuffer) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
+    if (activePages.length === 0) { alert('저장할 페이지가 없습니다. 페이지를 1개 이상 남겨 주세요.'); return; }
+
     openProgress('PDF 생성 중...');
     try {
       await processAndDownloadInner();
@@ -2562,12 +2330,8 @@ function pushLink(pageNum, box) {
     }
   }
 
-
   async function processAndDownloadInner() {
-    if (!rawBuffer) { alert('먼저 PDF 파일을 불러와 주세요.'); return; }
-    if (activePages.length === 0) throw new Error('저장할 페이지가 없습니다.');
-
-    const { PDFDocument, PDFName, rgb, degrees } = PDFLib;
+    const { PDFDocument, rgb, degrees } = PDFLib;
 
     // 1) 원본 PDF를 그대로 읽는다 (화면에 다시 그리지 않으므로 로고 색이 보존됨)
     const srcDoc = await PDFDocument.load(rawBuffer.slice(0), { ignoreEncryption: true });
@@ -2584,8 +2348,7 @@ function pushLink(pageNum, box) {
     const createdPages = [];
     for (let i = 0; i < activePages.length; i++) {
       const origNum = activePages[i];
-      await setProgress((i / activePages.length) * 70,
-                        `페이지 구성 ${i + 1} / ${activePages.length}`);
+      await setProgress((i / activePages.length) * 70, `페이지 구성 ${i + 1} / ${activePages.length}`);
 
       const embedded = await outDoc.embedPage(srcPages[origNum - 1]);
       const W = embedded.width;
@@ -2596,7 +2359,6 @@ function pushLink(pageNum, box) {
       const pw = swap ? H : W;
       const ph = swap ? W : H;
 
-      // 회전에 따라 원본을 배치하는 위치와 각도
       const placement = {
         0:   { x: 0, y: 0, angle: 0 },
         90:  { x: 0, y: W, angle: 270 },
@@ -2622,7 +2384,6 @@ function pushLink(pageNum, box) {
       if (i % 5 === 0) await setProgress(70 + (i / createdPages.length) * 20,
                                          `편집 적용 ${i + 1} / ${createdPages.length} 페이지`);
 
-      // 마스킹
       const masks = manualMasks.get(origNum) || [];
       masks.forEach(m => {
         const mx = Number(m.x), my = Number(m.y), mw = Number(m.w), mh = Number(m.h);
@@ -2636,7 +2397,6 @@ function pushLink(pageNum, box) {
         });
       });
 
-      // 텍스트
       const texts = textBoxes.get(origNum) || [];
       texts.forEach(t => {
         const fs = parseFloat(t.fontSize || 16);
@@ -2649,7 +2409,6 @@ function pushLink(pageNum, box) {
         });
       });
 
-      // 이미지
       const imgs = imageBoxes.get(origNum) || [];
       for (const imgData of imgs) {
         const isJpg = imgData.src.startsWith('data:image/jpeg') || imgData.src.startsWith('data:image/jpg');
@@ -2688,7 +2447,7 @@ function pushLink(pageNum, box) {
         } else {
           const targetOrig = parseInt(l.targetPage, 10);
           const targetIndex = keep.indexOf(targetOrig);
-          if (targetIndex < 0) return;   // 대상 페이지가 삭제되었으면 제외
+          if (targetIndex < 0) return;
           const targetPageObj = createdPages[targetIndex].pageObj;
 
           const destArray = outDoc.context.obj([targetPageObj.ref, PDFLib.PDFName.of('Fit')]);
@@ -2731,98 +2490,16 @@ function pushLink(pageNum, box) {
     showToast(`저장 완료 (${sizeMB}MB)`);
   }
 
-    // 4. 클릭 가능한 링크 Annotation 합성
-    createdPages.forEach((item) => {
-      const links = linkBoxes.get(item.origPageNum) || [];
-      links.forEach(l => {
-        const linkX = l.x;
-        const linkY = item.height - l.y - l.h;
-        const linkW = l.w;
-        const linkH = l.h;
-
-        if (l.type === 'url') {
-          const targetUrl = restoreUrl(l.targetUrl);
-          if (!targetUrl) {
-            console.warn('주소가 비어 있어 저장에서 제외된 링크', l);
-            return;
-          }
-          const linkAnnot = pdfDoc.context.obj({
-            Type: 'Annot',
-            Subtype: 'Link',
-            Rect: [linkX, linkY, linkX + linkW, linkY + linkH],
-            Border: [0, 0, 0],
-            A: {
-              Type: 'Action',
-              S: 'URI',
-              URI: PDFLib.PDFString.of(targetUrl)
-            }
-          });
-          const linkRef = pdfDoc.context.register(linkAnnot);
-          item.pageObj.node.addAnnot(linkRef);
-        } else {
-          // [수정] 페이지 이동 링크: 원본 번호 기준으로 출력 위치를 찾는다
-          const targetOrig = parseInt(l.targetPage, 10);
-          const targetIndex = keep.indexOf(targetOrig);
-          if (targetIndex < 0) {
-            console.warn('대상 페이지가 삭제되어 링크를 제외합니다:', l);
-            return;
-          }
-          const targetPageObj = createdPages[targetIndex].pageObj;
-
-          const destArray = pdfDoc.context.obj([targetPageObj.ref, PDFLib.PDFName.of('Fit')]);
-          const linkAnnot = pdfDoc.context.obj({
-            Type: 'Annot',
-            Subtype: 'Link',
-            Rect: [linkX, linkY, linkX + linkW, linkY + linkH],
-            Border: [0, 0, 0],
-            A: {
-              Type: 'Action',
-              S: 'GoTo',
-              D: destArray
-            }
-          });
-          const linkRef = pdfDoc.context.register(linkAnnot);
-          item.pageObj.node.addAnnot(linkRef);
-        }
-      });
-    });
-
-    await setProgress(96, '파일 저장 중...');
-    const pdfBytes = await pdfDoc.save({ useObjectStreams: false });
-    const sizeMB = (pdfBytes.length / 1024 / 1024).toFixed(1);
-    console.log('생성된 PDF 크기(MB):', sizeMB);
-
-    closeProgress();   // 모달이 덮고 있으면 클릭이 저장으로 처리되지 않음
-
-    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-    const url = URL.createObjectURL(blob);
-    const fileName = `edited_pdf_${Date.now()}.pdf`;
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.rel = 'noopener';
-    a.style.display = 'none';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      if (a.parentNode) document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    }, 10000);
-
-    logUserAction('PDF 다운로드', `${keep.length}p / ${sizeMB}MB / ${Math.round(dlScale * 72)}dpi 저장`);
-    flushPendingLogs();
-    showToast(`저장 완료 (${sizeMB}MB)`);
-  }
-
+  /* --- 페이지 이동 / 회전 / 줌 --- */
   function prevPage() { if (currentActiveIndex > 0) { currentActiveIndex--; renderCurrentPage(); } }
   function nextPage() { if (currentActiveIndex < activePages.length - 1) { currentActiveIndex++; renderCurrentPage(); } }
   function zoomIn() { renderZoomScale += 0.15; renderCurrentPage(); }
   function zoomOut() { if (renderZoomScale > 0.4) { renderZoomScale -= 0.15; renderCurrentPage(); } }
   function zoomReset() { renderZoomScale = 1.25; renderCurrentPage(); }
-  
+
   function rotateCurrentPage() {
     const pageNum = getCurrentPageNum();
+    if (!pageNum) return;
     const currRot = pageRotations.get(pageNum) || 0;
     const nextRot = (currRot + 90) % 360;
     pageRotations.set(pageNum, nextRot);
@@ -2830,16 +2507,16 @@ function pushLink(pageNum, box) {
     renderCurrentPage();
   }
 
-function undoLastAction() { showToast('실행 취소 기능은 아직 지원되지 않습니다.'); }
-let _toastTimer = null;
-function showToast(msg) {
+  function undoLastAction() { showToast('실행 취소 기능은 아직 지원되지 않습니다.'); }
+
+  let _toastTimer = null;
+  function showToast(msg) {
     const toast = document.getElementById('statusToast');
     toast.textContent = msg;
     toast.style.display = 'block';
     if (_toastTimer) clearTimeout(_toastTimer);
     _toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 3000);
-}
-
+  }
 
   window.addEventListener('DOMContentLoaded', () => {
     initAuthState();

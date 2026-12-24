@@ -2429,10 +2429,10 @@ function pushLink(pageNum, box) {
   let dlQuality = 0.95;
 
   const DL_PRESETS = [
-    { label: '300 dpi (최고 화질, 인쇄용)', scale: 300 / 72, q: 0.95 },
-    { label: '200 dpi (권장, 화질·용량 균형)', scale: 200 / 72, q: 0.92 },
-    { label: '150 dpi (가벼움, 화면 열람용)', scale: 150 / 72, q: 0.88 },
-    { label: '100 dpi (최소 용량)', scale: 100 / 72, q: 0.85 }
+    { label: '300 dpi (최고 화질, 인쇄용, 색상 보존)', scale: 300 / 72, q: 1 },
+    { label: '200 dpi (권장, 색상 보존)', scale: 200 / 72, q: 1 },
+    { label: '150 dpi (화면 열람용, 색상 보존)', scale: 150 / 72, q: 1 },
+    { label: '100 dpi (최소 용량, 색상 보존)', scale: 100 / 72, q: 1 }
   ];
 
   async function openDownloadOptions() {
@@ -2461,7 +2461,7 @@ function pushLink(pageNum, box) {
       ctx.fillRect(0, 0, c.width, c.height);
       await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
-      const bytes = Math.round(c.toDataURL('image/jpeg', pr.q).length * 0.75);
+            const bytes = Math.round(c.toDataURL('image/png').length * 0.75);   // [수정] PNG 기준 용량
       const totalMB = (bytes * activePages.length) / 1024 / 1024;
       pr.estMB = totalMB;
 
@@ -2509,9 +2509,9 @@ function pushLink(pageNum, box) {
                         `고해상도 변환 ${i + 1} / ${activePages.length} 페이지`);
 
       const page = await pdfJsDoc.getPage(pageNum);
-      const rotation = pageRotations.get(pageNum) || 0;     // [수정] 회전 반영
-      const base = page.getViewport({ scale: 1, rotation }); // [수정] 회전된 크기 기준
-      const viewport = page.getViewport({ scale, rotation }); // [수정] 회전된 상태로 렌더
+      const rotation = pageRotations.get(pageNum) || 0;
+      const base = page.getViewport({ scale: 1, rotation });
+      const viewport = page.getViewport({ scale, rotation });
 
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(viewport.width);
@@ -2521,15 +2521,15 @@ function pushLink(pageNum, box) {
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, viewport }).promise;
 
-      const jpg = canvas.toDataURL('image/jpeg', dlQuality);
-      const img = await outDoc.embedJpg(jpg);
+      // [수정] JPEG(손실 압축) → PNG(무손실): 로고 색상이 변하지 않도록 함
+      const png = canvas.toDataURL('image/png');
+      const img = await outDoc.embedPng(png);
       const outPage = outDoc.addPage([base.width, base.height]);
       outPage.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
     }
 
     return await outDoc.save();
   }
-
   async function processAndDownload() {
     openProgress('PDF 생성 중...');
     try {
